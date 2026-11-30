@@ -35,6 +35,7 @@ const lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
 const quad=(s,t)=>lerp(lerp(s.a,s.c,t),lerp(s.c,s.b,t),t);
 const f1=p=>p[0].toFixed(1)+' '+p[1].toFixed(1);
 const segD=(s,t)=>'M'+f1(s.a)+'Q'+f1(t>=1?s.c:lerp(s.a,s.c,t))+' '+f1(t>=1?s.b:quad(s,t));
+const SLOW=3; // tracker pace: 1 is the original speed, higher is slower
 const T={seg:0,t:0,phase:'fly',hold:0,run:7,paused:false,sel:null};
 let MK=1;
 function drawMap(){
@@ -67,8 +68,8 @@ function paintStrip(){
 function paintRun(){const n=new Date(),eve=n.getMonth()===11&&n.getDate()===24;$('#runLine').textContent=(eve?'Christmas Eve run.':'Advent run '+T.run+'.')+' Santa is stocking '+N+' city depots tonight.'}
 function startRun(k){STOPS.forEach((s,i)=>s.state=i<k?'done':'wait');T.seg=k;T.t=k?0.35:0;T.phase='fly';paintStops();paintStrip();paintRun()}
 function tick(dt){
-  if(T.phase==='fly'){T.t+=dt/Math.max(1.6,Math.min(4.6,SEGS[T.seg].len/85));
-    if(T.t>=1){T.t=1;if(T.seg<N){STOPS[T.seg].state='now';T.phase='drop';T.hold=2.2}else{T.phase='home';T.hold=5}paintStops();paintStrip()}}
+  if(T.phase==='fly'){T.t+=dt/(SLOW*Math.max(1.6,Math.min(4.6,SEGS[T.seg].len/85)));
+    if(T.t>=1){T.t=1;if(T.seg<N){STOPS[T.seg].state='now';T.phase='drop';T.hold=1.6*SLOW}else{T.phase='home';T.hold=8}paintStops();paintStrip()}}
   else if(T.phase==='drop'){T.hold-=dt;if(T.hold<=0){const s=STOPS[T.seg];s.state='done';G.stocked=Math.min(G.stocked+s.m,G.loaded);T.seg++;T.t=0;T.phase='fly';paintStops();paintStrip();paintReady()}}
   else{T.hold-=dt;if(T.hold<=0){T.run++;startRun(0)}}
   paintSanta();
@@ -79,7 +80,7 @@ function initTracker(){
   $('#stops').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
   $('#pause').addEventListener('click',()=>{T.paused=!T.paused;$('#tracker').classList.toggle('paused',T.paused);$('#liveTx').textContent=T.paused?'Paused':'Live';
     $('#pause').setAttribute('aria-label',T.paused?'Resume tracker':'Pause tracker');$('#pause').innerHTML='<svg class="ic"><use href="#i-'+(T.paused?'play':'pause')+'"/></svg>'});
-  if(reduce){setInterval(()=>{if(!T.paused)tick(99)},2600);return}
+  if(reduce){setInterval(()=>{if(!T.paused)tick(999)},2200*SLOW);return}
   let last=performance.now();
   (function frame(now){const dt=Math.min((now-last)/1000,.1);last=now;if(!T.paused&&!document.hidden)tick(dt);requestAnimationFrame(frame)})(last);
 }
@@ -100,7 +101,7 @@ const BATCHES=[
  {id:'TW-2061',toy:'Jigsaw puzzles',line:4,qty:16,stage:0,due:'Advent run 11',status:'warn',crew:4,qc:99.1,to:'Oceania depots',note:'Waiting for the 21:00 ink delivery.'},
  {id:'TW-2032',toy:'Rocking horses',line:1,qty:6,stage:0,due:'Advent run 12',status:'ok',crew:4,qc:98.7,to:'Americas depots'},
  {id:'TW-2054',toy:'Telescopes',line:3,qty:4,stage:5,due:'Advent run 7',status:'ok',crew:3,qc:98.8,to:'Oceania depots'}];
-const TASKS=[{id:1,tx:'Sign off quality check on wooden train sets',time:'19:30',done:false,batch:'TW-2031',fix:'move'},{id:2,tx:'Find two helpers for the toy robot paint bench',time:'20:00',done:false,batch:'TW-2052',fix:'help'},{id:3,tx:'Restock red paint at Line 2',time:'20:30',done:true},{id:4,tx:'Brief the night crew',time:'22:00',done:false},{id:5,tx:'Order cocoa for the 02:00 break',time:'23:00',done:false}];
+const TASKS=[{id:1,tx:'Sign off quality check on wooden train sets',time:'19:30',done:false,batch:'TW-2031',fix:'move'},{id:2,tx:'Find two helpers for the toy robot paint bench',time:'20:00',done:false,batch:'TW-2052',fix:'help'},{id:3,tx:'Restock red paint at Line 2',time:'20:30',done:true},{id:4,tx:'Brief the night crew',time:'22:00',done:false},{id:5,tx:'Order cocoa for the 02:00 break',time:'23:00',done:false},{id:6,tx:'Decide the two letters no workshop can build',time:'21:00',done:false,go:'mailroom',fix:'mail'},{id:7,tx:'Rest Comet before tonight’s run',time:'21:30',done:false,go:'stables',fix:'rest'}];
 const POSTS=[{who:'Santa',ini:'S',when:'17:05',tx:'Sleigh test flight on Thursday at 06:00. The hangar is closed to foot traffic until 08:00.',ack:false},{who:'Weather office',ini:'W',when:'16:40',tx:'Blizzard warning for Thursday. Reindeer practice moves indoors.'},{who:'Mrs Claus’s kitchen',ini:'K',when:'15:10',tx:'Fresh gingerbread at the 02:00 break. Bring your own mug for cocoa.'}];
 const F={stage:null,line:null};
 const lineName=id=>LINES.find(l=>l.id===id).name;
@@ -114,7 +115,7 @@ function paintSub(){
   $('#taskSub').textContent=(TASKS.length-open)+' of '+TASKS.length+' done';
 }
 function renderTasks(){
-  $('#tasks').innerHTML=TASKS.map(t=>'<li class="task"><button class="tk" role="checkbox" aria-checked="'+t.done+'" data-id="'+t.id+'"><span class="box">'+ic('check')+'</span><span class="tx">'+t.tx+'</span></button>'+(t.batch&&!t.done?'<button class="btn sm" data-open="'+t.batch+'">Open batch</button>':'<time>'+t.time+'</time>')+'</li>').join('');
+  $('#tasks').innerHTML=TASKS.map(t=>'<li class="task"><button class="tk" role="checkbox" aria-checked="'+t.done+'" data-id="'+t.id+'"><span class="box">'+ic('check')+'</span><span class="tx">'+t.tx+'</span></button>'+(t.done?'<time>'+t.time+'</time>':t.batch?'<button class="btn sm" data-open="'+t.batch+'">Open batch</button>':t.go?'<a class="btn sm" href="#'+t.go+'">Open '+VIEWS[t.go]+'</a>':'<time>'+t.time+'</time>')+'</li>').join('');
   paintSub();
 }
 function spark(l){const mx=Math.max.apply(0,l.sp),mn=Math.min.apply(0,l.sp)-2,c=l.status==='bad'?'#E8384F':l.status==='warn'?'#E6B866':'#F1F6F3';
@@ -140,13 +141,13 @@ function renderToy(){
   $('#pipe').innerHTML=STAGES.map((s,i)=>{const bs=inLine.filter(b=>b.stage===i);return '<button class="stage" aria-pressed="'+(F.stage===i)+'" data-stage="'+i+'"><span>'+s+'</span><b class="num">'+bs.length+'</b><small class="num">'+bs.reduce((a,b)=>a+b.qty,0)+' m toys</small></button>'}).join('');
   $('#filters').innerHTML='<button class="chip" aria-pressed="'+(!F.line)+'" data-fl="0">All lines</button>'+LINES.map(l=>'<button class="chip" aria-pressed="'+(F.line===l.id)+'" data-fl="'+l.id+'">Line '+l.id+', '+l.name+'</button>').join('');
   const list=inLine.filter(b=>F.stage===null||b.stage===F.stage);
-  $('#rows').innerHTML=list.length?list.map(b=>'<button class="row" data-open="'+b.id+'"><span><b>'+b.toy+'</b><small>'+b.id+', due '+b.due+'</small></span><span class="c-line">Line '+b.line+'<small>'+lineName(b.line)+'</small></span><span class="c-qty num">'+b.qty+' m<small>toys</small></span><span><span class="steps">'+STAGES.map((s,i)=>'<i class="'+(i<b.stage?'f':i===b.stage?'c':'')+'"></i>').join('')+'</span><small style="margin-top:6px">'+STAGES[b.stage]+'</small></span>'+(b.stage===5?'<span class="tag plain">Done</span>':'<span class="tag'+ST[b.status][1]+'">'+ST[b.status][0]+'</span>')+'<span class="chev">'+ic('chev')+'</span></button>').join(''):'<div class="empty">No batches match these filters. <button class="btn sm" data-clear="1" style="margin-left:8px">Show all batches</button></div>';
+  $('#rows').innerHTML=list.length?list.map(b=>'<button class="row" data-open="'+b.id+'"><span><b>'+b.toy+'</b><small>'+b.id+', due '+b.due+'</small></span><span class="c-line">Line '+b.line+'<small>'+lineName(b.line)+'</small></span><span class="c-qty num">'+b.qty+' m<small>toys</small></span><span class="c-wide"><span class="steps">'+STAGES.map((s,i)=>'<i class="'+(i<b.stage?'f':i===b.stage?'c':'')+'"></i>').join('')+'</span><small style="margin-top:6px">'+STAGES[b.stage]+'</small></span>'+(b.stage===5?'<span class="tag plain">Done</span>':'<span class="tag'+ST[b.status][1]+'">'+ST[b.status][0]+'</span>')+'<span class="chev">'+ic('chev')+'</span></button>').join(''):'<div class="empty">No batches match these filters. <button class="btn sm" data-clear="1" style="margin-left:8px">Show all batches</button></div>';
 }
 let lastFocus=null;
 function openBatch(id){
   const b=BATCHES.find(x=>x.id===id);if(!b)return;
   const next=STAGES[b.stage+1];
-  $('#drawer').innerHTML='<header><div>'+(b.stage===5?'<span class="tag plain">Done</span>':'<span class="tag'+ST[b.status][1]+'">'+ST[b.status][0]+'</span>')+'<h2>'+b.toy+'</h2><p class="sub" style="color:var(--frost);margin-top:4px">'+b.id+', due '+b.due+'</p></div><button class="btn icon" data-close="1" aria-label="Close batch details">'+ic('x')+'</button></header><div class="body">'+(b.note?'<div class="note">'+b.note+'</div>':'')+'<div class="facts"><div><span>Quantity</span><b class="num">'+b.qty+' million toys</b></div><div><span>Line</span><b>'+b.line+', '+lineName(b.line)+'</b></div><div><span>Crew</span><b class="num">'+b.crew+' elves</b></div><div><span>Passing quality check</span><b class="num">'+b.qc+'%</b></div><div><span>Goes to</span><b>'+b.to+'</b></div><div><span>Due on</span><b>'+b.due+'</b></div></div><ol class="tl">'+STAGES.map((s,i)=>'<li class="'+(i<b.stage?'f':i===b.stage?'c':'')+'">'+s+'</li>').join('')+'</ol></div><footer>'+(next?'<button class="btn primary" data-move="'+b.id+'">Move to '+next+'</button>':'<p style="color:var(--frost)">This batch is on the sleigh. Santa takes it on '+b.due+'.</p>')+(b.status==='bad'?'<button class="btn" data-help="'+b.id+'">Send 2 helper elves</button>':'')+'</footer>';
+  $('#drawer').innerHTML='<header><div>'+(b.stage===5?'<span class="tag plain">Done</span>':'<span class="tag'+ST[b.status][1]+'">'+ST[b.status][0]+'</span>')+'<h2>'+b.toy+'</h2><p class="sub" style="color:var(--frost);margin-top:4px">'+b.id+', due '+b.due+'</p></div><button class="btn icon" data-close="1" aria-label="Close batch details">'+ic('x')+'</button></header><div class="body">'+(b.note?'<div class="note'+(b.status==='ok'?' calm':'')+'">'+b.note+'</div>':'')+'<div class="facts"><div><span>Quantity</span><b class="num">'+b.qty+' million toys</b></div><div><span>Line</span><b>'+b.line+', '+lineName(b.line)+'</b></div><div><span>Crew</span><b class="num">'+b.crew+' elves</b></div><div><span>Passing quality check</span><b class="num">'+b.qc+'%</b></div><div><span>Goes to</span><b>'+b.to+'</b></div><div><span>Due on</span><b>'+b.due+'</b></div></div><ol class="tl">'+STAGES.map((s,i)=>'<li class="'+(i<b.stage?'f':i===b.stage?'c':'')+'">'+s+'</li>').join('')+'</ol></div><footer>'+(next?'<button class="btn primary" data-move="'+b.id+'">Move to '+next+'</button>':'<p style="color:var(--frost)">This batch is on the sleigh. Santa takes it on '+b.due+'.</p>')+(b.status==='bad'?'<button class="btn" data-help="'+b.id+'">Send 2 helper elves</button>':'')+'</footer>';
   document.body.classList.add('open');$('#drawer [data-close]').focus();
 }
 function closeBatch(){document.body.classList.remove('open');if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
@@ -169,7 +170,7 @@ function helpBatch(id){
 
 /* ---------- brand, routing, events ---------- */
 const SW=[['Polar night','#0A1A17'],['Pine','#10241F'],['Snow','#F1F6F3'],['Candy red','#E8384F'],['Peppermint','#FFF6F2'],['Brass bell','#E6B866']];
-const VIEWS={dashboard:'Dashboard',toyworks:'Toyworks',brand:'Brand'};
+const VIEWS={dashboard:'Dashboard',toyworks:'Toyworks',mailroom:'Mailroom',stables:'Stables',brand:'Brand'};
 function route(){
   const h=location.hash.slice(1),v=VIEWS[h]?h:'dashboard';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
@@ -188,9 +189,94 @@ document.addEventListener('click',e=>{
   else if((x=q('[data-move]')))moveBatch(x.dataset.move);
   else if((x=q('[data-help]')))helpBatch(x.dataset.help);
   else if(q('[data-close]')||e.target.id==='scrim')closeBatch();
+  else if((x=q('[data-letter]'))){lastFocus=x;openLetter(x.dataset.letter)}
+  else if((x=q('[data-ms]'))){MF.status=MF.status===x.dataset.ms?null:x.dataset.ms;renderMail()}
+  else if(q('[data-clearm]')){MF.status=null;renderMail()}
+  else if((x=q('[data-approve]')))decideLetter(x.dataset.approve,'approved');
+  else if((x=q('[data-santa]')))decideLetter(x.dataset.santa,'santa');
+  else if((x=q('[data-deer]'))){lastFocus=x;openDeer(x.dataset.deer)}
+  else if((x=q('[data-sf]'))){SF.who=x.dataset.sf;renderStables()}
+  else if((x=q('[data-swap]')))swapDeer(x.dataset.swap);
+  else if((x=q('[data-feed]')))feedDeer(x.dataset.feed);
   else if((x=q('[data-hex]'))){const hex=x.dataset.hex;(navigator.clipboard?navigator.clipboard.writeText(hex):Promise.reject()).then(()=>toast('Copied '+hex)).catch(()=>toast(hex))}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBatch()});
 window.addEventListener('hashchange',route);
 $('#sw').innerHTML=SW.map(s=>'<button data-hex="'+s[1]+'" aria-label="Copy '+s[0]+' '+s[1]+'"><i style="background:'+s[1]+'"></i><span>'+s[0]+'<small>'+s[1]+'</small></span></button>').join('');
 route();paintReady();renderTasks();renderLines();renderPosts();renderToy();paintClock();setInterval(paintClock,1000);initTracker();
+
+/* ---------- Mailroom ---------- */
+const LETTERS=[
+ {id:'L-8841',from:'Emma',age:7,place:'Budapest, Hungary',when:'18:21',status:'new',text:'Dear Santa, I helped my little brother tie his shoes all year. Could I please have a wooden train with a red engine? I will leave milk by the window.',wishes:[['Wooden train set','TW-2031']]},
+ {id:'L-8842',from:'Kenji',age:9,place:'Osaka, Japan',when:'18:19',status:'new',text:'Dear Santa, I would like a robot that can walk by itself. I promise to share it with my cousin on Sundays.',wishes:[['Toy robot','TW-2052']]},
+ {id:'L-8843',from:'Mia',age:5,place:'Auckland, New Zealand',when:'18:12',status:'review',text:'Dear Santa, it is summer here at Christmas. Please can it snow on my street, just for the morning?',wishes:[['Snow on Christmas morning',null]]},
+ {id:'L-8844',from:'Amara',age:6,place:'Lagos, Nigeria',when:'18:05',status:'new',text:'Dear Santa, I want a polar bear to cuddle because I have never seen one. A soft one, not a real one.',wishes:[['Plush polar bear','TW-2040']]},
+ {id:'L-8845',from:'Oliver',age:10,place:'Reykjavík, Iceland',when:'17:58',status:'new',text:'Dear Santa, the hill behind our house is perfect this year. A sled would be great, and a storybook for when it gets dark at three.',wishes:[['Sled','TW-2033'],['Storybook','TW-2060']]},
+ {id:'L-8846',from:'Noah',age:6,place:'Toronto, Canada',when:'17:44',status:'review',text:'Dear Santa, could one of your reindeer come and live in our garden? I have carrots and a very big coat.',wishes:[['A real reindeer',null]]},
+ {id:'L-8847',from:'Sofía',age:7,place:'Mexico City, Mexico',when:'17:30',status:'approved',text:'Dear Santa, my grandmother hums all day. I would like a music box so she has a tune to hum along to.',wishes:[['Music box','TW-2053']]},
+ {id:'L-8848',from:'Lucas',age:8,place:'São Paulo, Brazil',when:'17:16',status:'new',text:'Dear Santa, I want a telescope so I can watch for your sleigh. I will wave when you fly over.',wishes:[['Telescope','TW-2054']]}];
+const MST={new:['New',' plain','waiting to be read'],review:['No toy match',' warn','need a decision'],approved:['Sent to Toyworks','','wishes matched to a batch'],santa:['With Santa',' plain','he answers these himself']};
+const MF={status:null};
+const mtag=l=>'<span class="tag'+MST[l.status][1]+'">'+MST[l.status][0]+'</span>';
+function renderMail(){
+  $('#mailTiles').innerHTML=Object.keys(MST).map(k=>'<button class="stage" aria-pressed="'+(MF.status===k)+'" data-ms="'+k+'"><span>'+MST[k][0]+'</span><b class="num">'+LETTERS.filter(l=>l.status===k).length+'</b><small>'+MST[k][2]+'</small></button>').join('');
+  const list=LETTERS.filter(l=>!MF.status||l.status===MF.status);
+  $('#letters').innerHTML=list.length?list.map(l=>'<button class="row l" data-letter="'+l.id+'"><span><b>'+l.from+', '+l.age+'</b><small>'+l.place+'</small></span><span class="c-wide">'+l.wishes.map(w=>w[0]).join(' and ')+'<small>Letter '+l.id+'</small></span><span class="c-qty num">'+l.when+'</span>'+mtag(l)+'<span class="chev">'+ic('chev')+'</span></button>').join(''):'<div class="empty">No letters with this status. <button class="btn sm" data-clearm="1" style="margin-left:8px">Show all letters</button></div>';
+}
+function openLetter(id){
+  const l=LETTERS.find(x=>x.id===id);if(!l)return;
+  const wishes=l.wishes.map(w=>{const b=BATCHES.find(x=>x.id===w[1]);return '<div><b style="font-weight:600">'+w[0]+'</b><small>'+(b?'Matches batch '+b.id+', '+b.toy.toLowerCase()+', now in '+STAGES[b.stage]:'No workshop can build this')+'</small></div>'}).join('');
+  const foot=l.status==='new'?'<button class="btn primary" data-approve="'+l.id+'">Approve and send to Toyworks</button>'
+    :l.status==='review'?'<button class="btn primary" data-santa="'+l.id+'">Pass to Santa</button>'
+    :l.status==='approved'?l.wishes.map(w=>'<button class="btn" data-open="'+w[1]+'">Open batch '+w[1]+'</button>').join('')
+    :'<p style="color:var(--frost)">Santa has this letter. He answers these himself.</p>';
+  $('#drawer').innerHTML='<header><div>'+mtag(l)+'<h2>'+l.from+', '+l.age+'</h2><p class="sub" style="color:var(--frost);margin-top:4px">'+l.place+'. Arrived at '+l.when+'.</p></div><button class="btn icon" data-close="1" aria-label="Close letter">'+ic('x')+'</button></header><div class="body"><div class="letter">'+l.text+'<span>'+l.from+'</span></div><div class="wish">'+wishes+'</div></div><footer>'+foot+'</footer>';
+  document.body.classList.add('open');$('#drawer [data-close]').focus();
+}
+function decideLetter(id,status){
+  const l=LETTERS.find(x=>x.id===id);l.status=status;
+  if(!LETTERS.some(x=>x.status==='review'))TASKS.forEach(t=>{if(t.fix==='mail')t.done=true});
+  renderMail();renderTasks();openLetter(id);
+  toast(status==='santa'?'Passed to Santa. He answers these himself.':'Sent to Toyworks. '+l.from+'’s wish is matched to batch '+l.wishes[0][1]+'.');
+}
+
+/* ---------- Stables ---------- */
+const SLOTS=['Lead pair, left','Lead pair, right','Second pair, left','Second pair, right','Third pair, left','Third pair, right','Wheel pair, left','Wheel pair, right'];
+const DEER=[
+ {id:'dasher',name:'Dasher',slot:SLOTS[0],fly:true,fit:96,hours:11.5,rest:9,fed:true},
+ {id:'dancer',name:'Dancer',slot:SLOTS[1],fly:true,fit:94,hours:11.5,rest:9,fed:true},
+ {id:'prancer',name:'Prancer',slot:SLOTS[2],fly:true,fit:91,hours:10,rest:8,fed:false},
+ {id:'vixen',name:'Vixen',slot:SLOTS[3],fly:true,fit:93,hours:10,rest:8,fed:true},
+ {id:'comet',name:'Comet',slot:SLOTS[4],fly:true,fit:61,hours:14,rest:4,fed:false,note:'Favouring the left front hoof since last night’s landing in Reykjavík. The vet advises one night off.'},
+ {id:'cupid',name:'Cupid',slot:SLOTS[5],fly:true,fit:90,hours:9.5,rest:8,fed:true},
+ {id:'donner',name:'Donner',slot:SLOTS[6],fly:true,fit:78,hours:12,rest:6,fed:false,note:'Short of sleep after two long runs. Fine to fly tonight, better rested tomorrow.'},
+ {id:'blitzen',name:'Blitzen',slot:SLOTS[7],fly:true,fit:95,hours:12,rest:9,fed:true},
+ {id:'flurry',name:'Flurry',slot:'Reserve',fly:false,fit:97,hours:2,rest:20,fed:true},
+ {id:'ember',name:'Ember',slot:'Reserve',fly:false,fit:92,hours:4.5,rest:16,fed:false},
+ {id:'tundra',name:'Tundra',slot:'Reserve',fly:false,fit:84,hours:6,rest:12,fed:false}];
+const SF={who:'all'};
+const dstat=d=>d.resting?['Resting',' plain']:d.fit>=80?['Fit to fly','']:d.fit>=65?['Tired',' warn']:['Needs rest',' bad'];
+const reserve=()=>DEER.filter(d=>!d.fly&&!d.resting&&d.fit>=80).sort((a,b)=>b.fit-a.fit)[0];
+function renderStables(){
+  const fly=DEER.filter(d=>d.fly).sort((a,b)=>SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)),bench=DEER.filter(d=>!d.fly);
+  const avg=fly.reduce((a,d)=>a+d.fit,0)/fly.length,tile=(a,b,c)=>'<div class="stage stat"><span>'+a+'</span><b class="num">'+b+'</b><small>'+c+'</small></div>';
+  $('#stableTiles').innerHTML=tile('Team fitness',avg.toFixed(0)+'%','average of tonight’s eight')+tile('Fit to fly',fly.filter(d=>d.fit>=80).length+' of '+fly.length,'in the harness tonight')+tile('Flight hours',fly.reduce((a,d)=>a+d.hours,0),'flown by the team this week')+tile('Evening feed',DEER.filter(d=>d.fed).length+' of '+DEER.length,'reindeer fed so far');
+  $('#stableFilters').innerHTML=[['all','All reindeer'],['fly','Flying tonight'],['bench','On the bench']].map(f=>'<button class="chip" aria-pressed="'+(SF.who===f[0])+'" data-sf="'+f[0]+'">'+f[1]+'</button>').join('');
+  const list=SF.who==='fly'?fly:SF.who==='bench'?bench:fly.concat(bench);
+  $('#deer').innerHTML=list.map(d=>{const s=dstat(d);return '<button class="row s" data-deer="'+d.id+'"><span><b>'+d.name+'</b><small>'+d.slot+'</small></span><span class="c-line num">'+d.hours+' h flown<small>this week</small></span><span class="c-qty num">'+d.rest+' h<small>rested</small></span><span class="c-wide"><span class="fit'+s[1]+'"><i style="width:'+d.fit+'%"></i></span><small class="num" style="margin-top:6px">Fitness '+d.fit+'%</small></span><span class="tag'+s[1]+'">'+s[0]+'</span><span class="chev">'+ic('chev')+'</span></button>'}).join('');
+}
+function openDeer(id){
+  const d=DEER.find(x=>x.id===id);if(!d)return;const s=dstat(d),r=reserve();
+  const acts=(d.fly&&d.fit<80&&r?'<button class="btn primary" data-swap="'+d.id+'">Rest '+d.name+', fly '+r.name+' tonight</button>':'')+(!d.fed?'<button class="btn" data-feed="'+d.id+'">Mark evening feed done</button>':'');
+  $('#drawer').innerHTML='<header><div><span class="tag'+s[1]+'">'+s[0]+'</span><h2>'+d.name+'</h2><p class="sub" style="color:var(--frost);margin-top:4px">'+d.slot+'</p></div><button class="btn icon" data-close="1" aria-label="Close reindeer details">'+ic('x')+'</button></header><div class="body">'+(d.note?'<div class="note'+(d.resting?' calm':'')+'">'+d.note+'</div>':'')+'<div class="facts"><div><span>Fitness</span><b class="num">'+d.fit+'%</b></div><div><span>Tonight</span><b>'+(d.fly?'Flying':'On the bench')+'</b></div><div><span>Flown this week</span><b class="num">'+d.hours+' hours</b></div><div><span>Rested</span><b class="num">'+d.rest+' hours</b></div><div><span>Evening feed</span><b>'+(d.fed?'Fed':'Not yet')+'</b></div><div><span>Harness position</span><b>'+(d.fly?d.slot:'None tonight')+'</b></div></div></div><footer>'+(acts||'<p style="color:var(--frost)">Nothing to do. '+d.name+' is '+(d.resting?'resting':'fit')+' and fed.</p>')+'</footer>';
+  document.body.classList.add('open');$('#drawer [data-close]').focus();
+}
+function swapDeer(id){
+  const d=DEER.find(x=>x.id===id),r=reserve();if(!r)return;
+  r.slot=d.slot;r.fly=true;d.fly=false;d.resting=true;d.slot='Resting until tomorrow';d.rest=0;
+  d.note=d.name+' is off tonight’s run. '+r.name+' took the place in the harness.';
+  if(id==='comet')TASKS.forEach(t=>{if(t.fix==='rest')t.done=true});
+  renderStables();renderTasks();openDeer(id);toast(r.name+' flies tonight. '+d.name+' is resting.');
+}
+function feedDeer(id){const d=DEER.find(x=>x.id===id);d.fed=true;renderStables();openDeer(id);toast('Evening feed logged for '+d.name+'.')}
+renderMail();renderStables();
