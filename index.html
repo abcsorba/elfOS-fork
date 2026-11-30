@@ -25,10 +25,12 @@
   <div class="logo" title="ElfOS"><svg><use href="#hat"/></svg></div>
   <a class="app" href="#dashboard" data-nav="dashboard"><span class="tile"><svg class="ic"><use href="#i-home"/></svg></span>Dashboard</a>
   <a class="app" href="#toyworks" data-nav="toyworks"><span class="tile"><svg class="ic"><use href="#i-toy"/></svg></span>Toyworks</a>
+  <a class="app" href="#mailroom" data-nav="mailroom"><span class="tile"><svg class="ic"><use href="#i-mail"/></svg></span>Mailroom</a>
+  <a class="app" href="#stables" data-nav="stables"><span class="tile"><svg class="ic"><use href="#i-shoe"/></svg></span>Stables</a>
   <a class="app" href="#brand" data-nav="brand"><span class="tile"><svg class="ic"><use href="#i-swatch"/></svg></span>Brand</a>
-  <span class="soon">Planned</span>
-  <span class="app planned" title="Mailroom: letters to Santa, sorted into wishes"><span class="tile"><svg class="ic"><use href="#i-mail"/></svg></span>Mailroom</span>
-  <span class="app planned" title="Stables: reindeer fitness and flight hours"><span class="tile"><svg class="ic"><use href="#i-shoe"/></svg></span>Stables</span>
+
+
+
   <span class="me" title="Lumi, shift lead on Line 3">L</span>
 </nav>
 <div class="main">
@@ -78,6 +80,19 @@
   <div class="rows" id="rows"></div>
 </section>
 
+<section class="view" id="v-mailroom">
+  <div class="hello"><div><h1>Mailroom</h1><p>Read each letter and match the wish to a toy batch. Wishes no workshop can build go to Santa.</p></div></div>
+  <div class="pipe four" id="mailTiles"></div>
+  <div class="rows" id="letters"></div>
+</section>
+
+<section class="view" id="v-stables">
+  <div class="hello"><div><h1>Stables</h1><p>Keep the sleigh team fit for tonight’s run. Rest a tired reindeer and a fresh one takes its place in the harness.</p></div></div>
+  <div class="pipe four" id="stableTiles"></div>
+  <div class="filters" id="stableFilters"></div>
+  <div class="rows" id="deer"></div>
+</section>
+
 <section class="view" id="v-brand">
   <div class="hello"><div><h1>ElfOS brand</h1><p>Storybook warmth for the workshop, crisp tools for the work. Tap a colour to copy it.</p></div></div>
   <div class="brand">
@@ -93,7 +108,7 @@
 </div>
 </div>
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Batch details"></aside>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Details"></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="data.js"></script>
 <script src="app.js"></script>
