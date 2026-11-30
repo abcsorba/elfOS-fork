@@ -669,3 +669,227 @@ input:focus{border-color:#31C547;box-shadow:0 0 8px rgba(49,197,71,.3);outline:n
   .cmdk-foot{display:none}
 }
 @media (prefers-reduced-motion:reduce){#boot{display:none}}
+
+/* ===== v4 extensions: dashboard fill, name card, stable scene, Elf Workshop, hidden friends ===== */
+:root{--hay-d:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' shape-rendering='crispEdges'%3E%3Crect width='1' height='1' fill='%23C79A2B'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23C79A2B'/%3E%3C/svg%3E")}
+/* pixel box for the new pieces: same notched recipe as the cards */
+.pxb{--s:4px;--t:2px;--b:var(--edge);--bt:var(--b);--u:var(--pine);--bg:var(--well);border:0;background:
+  linear-gradient(var(--u),var(--u)) 0 0/var(--s) var(--s) no-repeat,linear-gradient(var(--u),var(--u)) 100% 0/var(--s) var(--s) no-repeat,
+  linear-gradient(var(--u),var(--u)) 0 100%/var(--s) var(--s) no-repeat,linear-gradient(var(--u),var(--u)) 100% 100%/var(--s) var(--s) no-repeat,
+  linear-gradient(var(--bt),var(--bt)) 0 0/calc(var(--s) + var(--t)) calc(var(--s) + var(--t)) no-repeat,linear-gradient(var(--bt),var(--bt)) 100% 0/calc(var(--s) + var(--t)) calc(var(--s) + var(--t)) no-repeat,
+  linear-gradient(var(--b),var(--b)) 0 100%/calc(var(--s) + var(--t)) calc(var(--s) + var(--t)) no-repeat,linear-gradient(var(--b),var(--b)) 100% 100%/calc(var(--s) + var(--t)) calc(var(--s) + var(--t)) no-repeat,
+  linear-gradient(var(--bt),var(--bt)) 0 0/100% var(--t) no-repeat,linear-gradient(var(--b),var(--b)) 0 100%/100% var(--t) no-repeat,
+  linear-gradient(var(--b),var(--b)) 0 0/var(--t) 100% no-repeat,linear-gradient(var(--b),var(--b)) 100% 0/var(--t) 100% no-repeat,var(--bg)}
+
+/* 1. dashboard: both hero columns always end on the same line; the liftoff card carries an advent calendar,
+   and on wide screens, where the map is tallest, a note on the biggest queue fills the gap */
+@media (min-width:1101px){
+  .right{align-content:normal;grid-template-rows:auto 1fr}
+  .two>.card{display:flex;flex-direction:column}
+  .two .miles{flex:1 0 auto;align-content:space-between}
+  .tracker{display:flex;flex-direction:column}
+  .tracker .map{flex:1 1 auto;min-height:0}
+}
+.neck{display:none;margin-top:16px;padding:11px 13px 12px;font:400 14.5px/1.4 var(--ui);color:var(--frost);background:var(--well);box-shadow:inset 0 0 0 2px var(--edge)}
+@media (min-width:1900px){.neck{display:block}}
+.neck span{display:block;margin-bottom:5px;font:400 22px/1 var(--label);text-transform:uppercase;color:#FFCC00}
+.neck b{font-weight:600;color:var(--snow)}
+.advent{display:flex;flex-direction:column;flex:1;min-height:0;margin-top:12px;padding-top:11px;background:linear-gradient(90deg,var(--edge) 50%,transparent 0) 0 0/8px 2px repeat-x}
+.adv-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;font:400 20px/1 var(--label);text-transform:uppercase;white-space:nowrap;color:#31C547}
+.adv-h b{font-weight:400;color:var(--frost)}
+.adv-g{flex:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:minmax(22px,1fr);gap:4px}
+.adv-g i{display:grid;place-items:center;font:400 18px/1 var(--label);font-style:normal;color:var(--dim);background:var(--well);box-shadow:inset 0 0 0 2px var(--edge)}
+.adv-g i.o{color:#0C0F1A;background:#31C547;box-shadow:none}
+.adv-g i.next{color:#FFCC00;box-shadow:inset 0 0 0 2px #FFCC00;animation:advNext 1.6s steps(1) infinite}
+@keyframes advNext{50%{box-shadow:inset 0 0 0 2px var(--edge)}}
+.adv-g i.eve{color:#FFCC00}
+.adv-g i.eve.o{color:#0C0F1A;background:#FFCC00}
+.adv-g i:not(.o):hover{animation:advShake .3s steps(1)}
+@keyframes advShake{0%,100%{transform:none}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+
+/* 2. brand: what the name stands for */
+.name-card{grid-column:1/-1}
+.acro{display:flex;flex-wrap:wrap;gap:10px}
+.acro div{flex:1 1 130px;min-width:0;display:grid;align-content:center;gap:10px;padding:16px 14px 14px}
+.acro b{font:400 32px/1 var(--display);color:#31C547;text-shadow:3px 3px 0 #0A3A16}
+.acro span{font:600 19px/1.2 var(--head);color:var(--snow)}
+.acro .plain span{color:var(--frost)}
+.acro-full{margin-top:16px;font:400 26px/1.2 var(--mono);color:var(--frost)}
+.acro-full i{font-style:normal;color:var(--red-text)}
+.acro-full b{color:#31C547}
+
+/* 3. stables: pixel stalls. Eleven reindeer and a hay store make twelve, so every row is full at 12, 6 or 4 across */
+.stable{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));background:#24160B;box-shadow:inset 0 0 0 2px #12401B,4px 4px 0 rgba(0,0,0,.4)}
+@media (max-width:1339px){.stable{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.stall{position:relative;display:grid;justify-items:center;align-content:end;gap:3px;min-width:0;height:160px;padding:0 4px 6px 8px;color:var(--snow);cursor:pointer;background:
+  repeating-linear-gradient(90deg,#F8F3E7 0 22px,transparent 22px 26px) 0 0/100% 4px no-repeat,
+  repeating-linear-gradient(90deg,#F8F3E7 0 9px,transparent 9px 19px) 4px 4px/100% 3px no-repeat,
+  repeating-linear-gradient(90deg,#DCD5C4 0 5px,transparent 5px 31px) 11px 7px/100% 3px no-repeat,
+  linear-gradient(#5A3A1C,#5A3A1C) 0 0/100% 10px no-repeat,
+  linear-gradient(#5A3A1C,#5A3A1C) 0 0/6px 100% no-repeat,linear-gradient(#3A2412,#3A2412) 6px 0/2px 100% no-repeat,
+  var(--hay-d) 0 calc(100% - 28px)/4px 4px repeat-x,linear-gradient(#6E5215,#6E5215) 0 100%/100% 28px no-repeat,
+  repeating-linear-gradient(90deg,#2A1A0E 0 2px,#3A2515 2px 16px)}
+.stall.store{cursor:default}
+.stall.off>*{opacity:.28}
+.stall::before{content:attr(data-pos);position:absolute;left:14px;top:16px;font:400 18px/1 var(--label);text-transform:uppercase;color:rgba(248,243,231,.55)}
+.stall.bench::before{color:#FFCC00}
+.stall:nth-child(odd)::after{content:"";position:absolute;right:12px;top:15px;width:6px;height:9px;background:#FFCC00;box-shadow:0 0 0 2px #664019,0 0 14px 4px rgba(255,204,0,.32);animation:lamp 2.7s steps(1) infinite}
+@keyframes lamp{0%,46%,54%,70%,77%,100%{opacity:1}47%,53%{opacity:.78}71%,76%{opacity:.62}}
+.rd{display:block;width:80px;height:80px}
+.plate{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 7px 2px;background:#3B2513;box-shadow:inset 0 0 0 2px #664019;font:600 13px/1.25 var(--head);white-space:nowrap}
+.plate i{width:7px;height:7px;background:#31C547;flex:none}
+.stall.warn .plate i{background:#FFA015}
+.stall.bad .plate i{background:#ED4033;animation:s4blink .9s steps(1) infinite}
+.stall.plain .plate i{background:rgba(248,243,231,.45)}
+.stall.store .plate i{background:#FFCC00}
+.stall:not(.store):hover .plate,.stall:focus-visible .plate{box-shadow:inset 0 0 0 2px #31C547;color:#31C547}
+.stall:not(.store):hover .rd,.stall:focus-visible .rd{animation:rdHop .45s steps(1) 1}
+@keyframes rdHop{0%,45%,100%{transform:none}15%,30%{transform:translateY(-6px)}60%,80%{transform:translateY(-3px)}}
+.r-top{animation:rBreath var(--rb,2.6s) steps(1) infinite;animation-delay:var(--ro,0s)}
+@keyframes rBreath{0%,54%{transform:none}55%,100%{transform:translateY(-1px)}}
+.r-ear{animation:rEar var(--re,5s) steps(1) infinite;animation-delay:var(--ro,0s)}
+@keyframes rEar{0%,86%,93%,100%{transform:none}87%,92%{transform:translate(-1px,-1px)}}
+.r-tail{animation:rTail var(--rt,3.4s) steps(1) infinite;animation-delay:var(--ro,0s)}
+@keyframes rTail{0%,60%,70%,80%,90%,100%{transform:none}61%,69%{transform:translateY(-1px)}81%,89%{transform:translateX(-1px)}}
+.r-eye{animation:rBlink var(--rk,4.5s) steps(1) infinite;animation-delay:var(--ro,0s)}
+@keyframes rBlink{0%,93%{fill:#0C0F1A}94%,100%{fill:var(--coat)}}
+.stall.nod .r-head{animation:rNod var(--rn,9s) steps(1) infinite;animation-delay:var(--ro,0s)}
+@keyframes rNod{0%,70%,83%,100%{transform:none}71%,82%{transform:translateY(1px)}}
+.stall.bad .r-head{animation:none;transform:translateY(1px)}
+.stall.rest .r-legs{display:none}
+.stall.rest .r-top{animation:rSleep 3.8s steps(1) infinite}
+@keyframes rSleep{0%,55%{transform:translateY(3px)}56%,100%{transform:translateY(2px)}}
+.stall.rest .r-eye{animation:none;fill:var(--coat)}
+.stall.rest .r-ear,.stall.rest .r-tail,.stall.rest .r-head{animation:none}
+.zz{position:absolute;right:18px;top:44px;font:400 14px/1 var(--display);font-style:normal;color:#F8F3E7;animation:zz 2.6s steps(5) infinite}
+.zz::after{content:"z";position:absolute;left:11px;top:-11px;font-size:10px}
+@keyframes zz{0%{opacity:0;transform:translate(0,6px)}30%{opacity:1}100%{opacity:0;transform:translate(6px,-12px)}}
+.alert{position:absolute;right:10px;top:40px;width:20px;height:20px;display:grid;place-items:center;background:#ED4033;color:#F8F3E7;font:400 12px/1 var(--display);font-style:normal;box-shadow:3px 3px 0 rgba(0,0,0,.45);animation:s4blink .9s steps(1) infinite}
+
+/* 4. Elf Workshop: the floor as a pixel scene (plank wall, fairy lights, conveyor), then the chain of command */
+.floor-wrap{overflow-x:auto;padding-bottom:6px}
+.floor{--lw:152px;min-width:1040px}
+.fl-row{position:relative;display:grid;grid-template-columns:var(--lw) repeat(6,minmax(148px,1fr))}
+.fl-head>span{padding:0 8px 8px 14px;font:400 21px/1.05 var(--label);text-transform:uppercase;color:#31C547}
+.fl-head>span b{margin-right:7px;font-weight:400;color:var(--dim)}
+.fl-row:not(.fl-head){margin-bottom:8px;background:repeating-linear-gradient(90deg,#2A1A0E 0 2px,#3A2515 2px 16px) var(--lw) 0/calc(100% - var(--lw)) 100% no-repeat}
+.fl-row:last-child{margin-bottom:0}
+.fl-row:not(.fl-head)::before{content:"";position:absolute;left:var(--lw);right:0;top:0;height:11px;pointer-events:none;background:
+  linear-gradient(90deg,#ED4033 0 4px,transparent 4px 28px,#FFCC00 28px 32px,transparent 32px 56px,#31C547 56px 60px,transparent 60px) 14px 5px/84px 4px repeat-x,
+  linear-gradient(#0C0F1A,#0C0F1A) 0 3px/100% 2px no-repeat;animation:flLights 2.4s steps(3) infinite}
+@keyframes flLights{to{background-position:98px 5px,0 3px}}
+.fl-row.mine::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 0 2px #31C547}
+.fl-label{position:relative;z-index:2;display:grid;align-content:start;gap:2px;min-width:0;padding:12px 8px 12px 28px;background:var(--pine)}
+.fl-label .lamp{position:absolute;left:10px;top:17px;width:10px;height:10px;background:#31C547;box-shadow:0 0 8px rgba(49,197,71,.6)}
+.fl-row.warn .lamp{background:#FFA015;box-shadow:0 0 8px rgba(255,160,21,.6)}
+.fl-row.bad .lamp{background:#ED4033;box-shadow:0 0 8px rgba(237,64,51,.6);animation:s4blink .9s steps(1) infinite}
+.fl-label b{font:700 17px/1.2 var(--head);letter-spacing:.05em;text-transform:uppercase}
+.fl-row.mine .fl-label b{color:#FFCC00}
+.fl-label span{font:400 13px/1.3 var(--ui);color:var(--frost)}
+.fl-label small{font:400 19px/1.05 var(--label);color:var(--dim)}
+.fl-cell{position:relative;z-index:1;min-height:118px;display:flex;flex-wrap:wrap-reverse;align-items:flex-start;align-content:flex-start;gap:10px 6px;padding:18px 4px 16px 14px;background:
+  linear-gradient(#5A3A1C,#5A3A1C) 0 0/6px calc(100% - 16px) no-repeat,linear-gradient(#3A2412,#3A2412) 6px 0/2px calc(100% - 16px) no-repeat,
+  linear-gradient(#3D5279,#3D5279) 0 calc(100% - 14px)/100% 2px no-repeat,
+  linear-gradient(90deg,#1B2A45 50%,#111B2E 0) 0 100%/12px 14px repeat-x;animation:flBelt var(--spd,1s) steps(4) infinite}
+@keyframes flBelt{to{background-position:0 0,6px 0,0 calc(100% - 14px),12px 100%}}
+.parcel{position:absolute;z-index:0;left:var(--lw);bottom:16px;width:8px;height:8px;background:#DCB27F;box-shadow:inset 0 0 0 2px #8F5C2A;animation:flRide calc(var(--spd,1s)*18) linear infinite}
+.parcel.p2{animation-delay:calc(var(--spd,1s)*-6)}
+.parcel.p3{animation-delay:calc(var(--spd,1s)*-12)}
+@keyframes flRide{from{left:var(--lw)}to{left:calc(100% - 8px)}}
+.grp{max-width:100%;display:grid;grid-template-columns:auto auto;justify-content:start;align-items:end;gap:5px 3px;padding:0;text-align:left;color:var(--snow);cursor:pointer}
+.grp .lbl{grid-column:1/-1;justify-self:start;padding:3px 6px 2px;background:#0D1420;box-shadow:inset 0 0 0 2px var(--edge);font:600 12.5px/1.2 var(--head);white-space:nowrap}
+.grp.warn .lbl{box-shadow:inset 0 0 0 2px #FFA015;color:#FFA015}
+.grp.bad .lbl{box-shadow:inset 0 0 0 2px #ED4033;color:var(--red-text)}
+.grp.done .lbl{box-shadow:inset 0 0 0 2px #FFCC00;color:#FFCC00}
+.grp:hover .lbl,.grp:focus-visible .lbl{box-shadow:inset 0 0 0 2px #31C547;color:#31C547}
+.grp .cr{display:block;width:40px;height:32px}
+.grp:hover .cr,.grp:focus-visible .cr{animation:rdHop .45s steps(1) 1}
+.grp.arrive{animation:grpIn .8s steps(8) 1}
+@keyframes grpIn{0%{transform:translateX(-56px);opacity:0}30%{opacity:1}100%{transform:none}}
+.elves{display:flex;align-items:flex-end}
+.elf{display:block;flex:none;width:30px;height:33px;animation:elfBob 1s steps(1) infinite;animation-delay:var(--d,0s)}
+.elves .elf+.elf{margin-left:-9px}
+@keyframes elfBob{0%,49%{transform:none}50%,100%{transform:translateY(-3px)}}
+.elf .tool{animation:elfHit .5s steps(1) infinite;animation-delay:var(--d,0s)}
+@keyframes elfHit{0%,49%{transform:none}50%,100%{transform:translateY(2px)}}
+.fl-row.bad .elf{animation-duration:2s}
+.fl-row.bad .elf .tool{animation-duration:1.4s}
+/* the shift lead walks her own line */
+.boss{position:absolute;z-index:0;bottom:16px;left:calc(var(--lw) + 14px);animation:bossWalk 32s linear infinite}
+.boss::after{content:"YOU";position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);padding:1px 4px 0;background:#FFCC00;color:#0C0F1A;font:400 16px/1 var(--label)}
+.boss-f{display:block;animation:bossFlip 32s steps(1) infinite}
+@keyframes bossWalk{0%,100%{left:calc(var(--lw) + 14px)}50%{left:calc(100% - 40px)}}
+@keyframes bossFlip{50%{transform:scaleX(-1)}}
+@media (min-width:761px) and (max-width:1239px){
+  .floor{min-width:900px}
+  .fl-row{grid-template-columns:var(--lw) repeat(6,minmax(124px,1fr))}
+  .fl-cell{padding-left:12px}
+  .elf{width:20px;height:22px}
+  .elves .elf+.elf{margin-left:-6px}
+  .grp .lbl{white-space:normal}
+}
+.org{display:grid;justify-items:center}
+.org-node{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-width:0;padding:10px 12px;text-align:left;color:var(--snow)}
+.org-node>span:not(.tag){min-width:0}
+.org-node b{display:block;font:600 16px/1.2 var(--head)}
+.org-node small{display:block;font:400 13px/1.3 var(--ui);color:var(--frost)}
+.org-node.top{--b:#ED4033}
+.org-node.you{--b:#FFCC00;box-shadow:0 0 12px rgba(255,204,0,.28)}
+.org-node.you b{color:#FFCC00}
+.org-row.leads .tag{flex:1 0 100%}
+.elfhead{display:block;flex:none;width:32px;height:24px}
+.hatico{display:block;flex:none;width:36px;height:36px;shape-rendering:crispEdges}
+.org-v{width:2px;height:18px;background:var(--green-deep)}
+.org-row{position:relative;display:grid;gap:12px;width:100%;padding-top:18px}
+.org-row.leads{grid-template-columns:repeat(4,minmax(0,1fr))}
+.org-row.crews{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px}
+.org-row::before{content:"";position:absolute;top:0;height:2px;background:var(--green-deep)}
+.org-row.leads::before{left:calc(12.5% - 4.5px);right:calc(12.5% - 4.5px)}
+.org-row.crews::before{left:calc(16.667% - 4px);right:calc(16.667% - 4px)}
+.org-row.crews::after{content:"";position:absolute;left:calc(62.5% + .5px);top:-18px;width:2px;height:18px;background:#FFCC00}
+.org-col{position:relative;display:grid;min-width:0}
+.org-col::before{content:"";position:absolute;left:calc(50% - 1px);top:-18px;width:2px;height:18px;background:var(--green-deep)}
+.org-node.crew{display:grid;align-content:start;gap:8px;width:100%;cursor:pointer}
+.org-node.crew:hover{--b:#31C547}
+.crew-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px}
+.crew-l{display:flex;flex-wrap:wrap;gap:6px}
+.chipelf{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 5px;background:#0D1420;box-shadow:inset 0 0 0 2px var(--edge);font:500 13px/1.3 var(--ui)}
+.chipelf.help{box-shadow:inset 0 0 0 2px #ED4033}
+.chipelf .elfhead{width:16px;height:12px}
+
+/* 5. the reindeer in the corner hops when you say hello */
+.dock .logo:hover svg{animation:s4hop .7s steps(1) 1}
+@keyframes s4hop{0%,34%,67%,100%{transform:none}12%,22%{transform:translateY(-5px)}45%,55%{transform:translateY(-3px)}78%,88%{transform:translateY(-1px)}}
+
+/* hidden friends */
+.egg-host{position:relative}
+.egg{position:absolute;z-index:6;width:22px;height:22px;display:grid;place-items:center;cursor:help}
+.egg>i{width:4px;height:4px;background:#FFCC00;opacity:.35;animation:eggTw 3.4s steps(1) infinite}
+@keyframes eggTw{0%,100%{opacity:.16}50%{opacity:.55}}
+.egg.found>i{background:#31C547;opacity:.6;animation:none}
+.egg-pop{position:absolute;right:-2px;top:calc(100% + 4px);display:none;justify-items:center;gap:10px;width:max-content;max-width:min(250px,72vw);padding:14px 14px 12px;text-align:center;pointer-events:none;background:#0D1420;box-shadow:inset 0 0 0 2px #FFCC00,5px 5px 0 rgba(0,0,0,.5),0 0 18px rgba(255,204,0,.2)}
+.egg:hover .egg-pop,.egg.show .egg-pop{display:grid;animation:eggPop .2s steps(3)}
+@keyframes eggPop{from{opacity:0;transform:translateY(-8px)}}
+.egg-pop svg{display:block;max-width:100%;height:auto}
+.egg-pop em{font:400 21px/1.1 var(--mono);font-style:normal;color:#F8F3E7}
+
+@media (max-width:760px){
+  .stable{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .stall{height:134px;padding-left:8px}
+  .stall::before{left:11px;font-size:16px}
+  .rd{width:64px;height:64px}
+  .plate{font-size:12px;padding:3px 5px 2px;gap:4px}
+  .floor{--lw:98px;min-width:986px}
+  .fl-label{position:sticky;left:0;padding:12px 4px 12px 22px}
+  .fl-label .lamp{left:6px}
+  .fl-label span,.fl-label .elf,.fl-label small+small{display:none}
+  .fl-label b{font-size:15px}
+  .fl-label small{font-size:17px}
+  .org-row.leads{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .org-row.crews{grid-template-columns:minmax(0,1fr);margin-top:0}
+  .org-row{padding-top:12px}
+  .org-row::before,.org-row::after,.org-col::before{display:none}
+  .acro b{font-size:24px}
+  .acro-full{font-size:22px}
+}
+@media (max-width:430px){.app{font-size:9px;letter-spacing:0}}

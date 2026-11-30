@@ -45,6 +45,7 @@
   <div class="logo" title="S/4CLAUS"><svg><use href="#s4mark"/></svg></div>
   <a class="app" href="#dashboard" data-nav="dashboard"><span class="tile"><svg class="ic"><use href="#i-home"/></svg></span>Dashboard</a>
   <a class="app" href="#toyworks" data-nav="toyworks"><span class="tile"><svg class="ic"><use href="#i-toy"/></svg></span>Toyworks</a>
+  <a class="app" href="#workshop" data-nav="workshop"><span class="tile"><svg class="ic"><use href="#i-work"/></svg></span>Workshop</a>
   <a class="app" href="#mailroom" data-nav="mailroom"><span class="tile"><svg class="ic"><use href="#i-mail"/></svg></span>Mailroom</a>
   <a class="app" href="#stables" data-nav="stables"><span class="tile"><svg class="ic"><use href="#i-shoe"/></svg></span>Stables</a>
   <a class="app" href="#brand" data-nav="brand"><span class="tile"><svg class="ic"><use href="#i-swatch"/></svg></span>Brand</a>
@@ -86,8 +87,8 @@
         <div class="pct"><strong class="num" id="pctBig"></strong><em id="ahead"></em></div>
       </article>
       <div class="two">
-        <article class="card"><div class="head"><div><h2>What readiness is made of</h2><p class="sub">Each step counts for a quarter of the score.</p></div></div><div class="miles" id="miles"></div></article>
-        <article class="card count"><h2>Christmas Eve liftoff</h2><strong class="num" id="days"></strong><div class="hms num" id="hms"></div><p>The sleigh leaves the North Pole at 18:00 on 24 December.</p></article>
+        <article class="card"><div class="head"><div><h2>What readiness is made of</h2><p class="sub">Each step counts for a quarter of the score.</p></div></div><div class="miles" id="miles"></div><div class="neck" id="neck"></div></article>
+        <article class="card count"><h2>Christmas Eve liftoff</h2><strong class="num" id="days"></strong><div class="hms num" id="hms"></div><p>The sleigh leaves the North Pole at 18:00 on 24 December.</p><div class="advent" id="advent"></div></article>
       </div>
     </div>
   </div>
@@ -109,6 +110,13 @@
   <div class="rows" id="rows"></div>
 </section>
 
+<section class="view" id="v-workshop">
+  <div class="hello"><div><h1>Elf Workshop</h1><p>You lead Line 3 this shift. Watch every line on the floor and the crew behind each batch.</p></div></div>
+  <div class="pipe four" id="workTiles"></div>
+  <article class="card scene-card"><div class="head"><div><h2>Workshop floor</h2><p class="sub">Four lines, six stations. Tap a crate to open its batch.</p></div></div><div class="floor-wrap"><div class="floor" id="floor"></div></div></article>
+  <article class="card"><div class="head"><div><h2>Chain of command</h2><p class="sub">Who answers to whom on this shift.</p></div></div><div class="org" id="org"></div></article>
+</section>
+
 <section class="view" id="v-mailroom">
   <div class="hello"><div><h1>Mailroom</h1><p>Read each letter and match the wish to a toy batch. Wishes no workshop can build go to Santa.</p></div></div>
   <div class="pipe four" id="mailTiles"></div>
@@ -118,6 +126,7 @@
 <section class="view" id="v-stables">
   <div class="hello"><div><h1>Stables</h1><p>Keep the sleigh team fit for tonight’s run. Rest a tired reindeer and a fresh one takes its place in the harness.</p></div></div>
   <div class="pipe four" id="stableTiles"></div>
+  <article class="card scene-card"><div class="head"><div><h2>In the stalls</h2><p class="sub">Tap a reindeer to check on it. Hay in the trough means it has been fed.</p></div></div><div class="stable" id="stable"></div></article>
   <div class="filters" id="stableFilters"></div>
   <div class="rows" id="deer"></div>
 </section>
@@ -125,6 +134,9 @@
 <section class="view" id="v-brand">
   <div class="hello"><div><h1>S/4CLAUS brand</h1><p>The retro pixel identity for ElfOS. Tap a colour to copy it.</p></div></div>
   <div class="brand">
+    <article class="card name-card"><div class="head"><div><h2>The name</h2><p class="sub">What S/4CLAUS stands for.</p></div></div>
+      <div class="acro"><div class="pxb"><b>C</b><span>Central</span></div><div class="pxb"><b>L</b><span>Logistics</span></div><div class="pxb"><b>A</b><span>and</span></div><div class="pxb"><b>U</b><span>Unified</span></div><div class="pxb"><b>S</b><span>Scheduling</span></div><div class="pxb plain"><span>System</span></div></div>
+      <p class="acro-full"><i>S/4</i><b>CLAUS</b> = Central Logistics and Unified Scheduling System</p></article>
     <article class="card"><div class="head"><div><h2>Logo</h2><p class="sub">A pixel reindeer on a 16-cell grid. In the navigation it stands alone, with no wordmark beside it.</p></div></div>
       <div class="lockup"><div class="logo"><svg><use href="#s4mark"/></svg></div><div class="wm"><span class="w1">S/4</span><span class="w2">CLAUS</span><span class="tagline">ONE NIGHT. ZERO FAILURES.</span><span class="term">&gt; "Hey Claus, make no mistakes."</span></div></div></article>
     <article class="card"><div class="head"><div><h2>Colour</h2><p class="sub">Green for links and success. Red for actions, active states and errors. Gold for dividers and featured cards. Amber for warnings.</p></div></div><div class="sw" id="sw"></div></article>

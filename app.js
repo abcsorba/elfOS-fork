@@ -412,11 +412,14 @@ const FX=(function(){
   function flyover(){if(reduce||ride)return;
     const el=document.createElement('div');el.className='parade';el.setAttribute('aria-hidden','true');
     el.innerHTML='<svg viewBox="0 0 64 18" width="192" height="54"><polyline points="18,11.5 31,10.5 51,9.5" fill="none" stroke="#FFCC00" stroke-width=".7"/><use href="#sleigh" x="0" y="5" width="20" height="12"/><use class="d1" href="#s4mark" x="23" y="1" width="16" height="16"/><use class="d2" href="#s4mark" x="43" y="0" width="16" height="16"/></svg>';
-    document.body.appendChild(el);ride={el,t:0,dur:Math.max(4.4,W/320),y0:Math.max(64,Math.min(150,H*.13)),acc:0};wake();sfx('jingle')}
-  function rideStep(dt){const r=ride;r.t+=dt;const p=r.t/r.dur,x=-230+(W+290)*p,y=r.y0+Math.sin(p*Math.PI*2)*18-p*28,bob=Math.floor(r.t*6)%2*2;
+    document.body.appendChild(el);
+    /* with sound on, the flight lasts as long as the song, so the music never stops before the sleigh has left */
+    const base=Math.max(4.4,W/320),full=Math.max(base,SONG_LEN+.3),on=sound&&tuneStart((full-.3)/SONG_BEATS);
+    ride={el,t:0,dur:on?full:base,y0:Math.max(64,Math.min(150,H*.13)),acc:0};wake()}
+  function rideStep(dt){const r=ride;r.t+=dt;tuneStep(r.t);const p=r.t/r.dur,x=-230+(W+290)*p,y=r.y0+Math.sin(p*Math.PI*2)*18-p*28,bob=Math.floor(r.t*6)%2*2;
     r.el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y+bob)+'px)';
     r.acc+=dt;while(r.acc>.025){r.acc-=.025;dust(x+8,y+40)}
-    if(p>=1){r.el.remove();ride=null}}
+    if(p>=1){r.el.remove();ride=null;tuneStop()}}
   /* tiny square-wave synth; silent until the user turns sound on */
   function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{AC=new C()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
   function tone(f,t0,d,type,vol){const a=ac();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);
@@ -425,8 +428,27 @@ const FX=(function(){
     stamp:[[98,0,.16,'triangle',.18],[65,.03,.14,'square',.05]],
     jingle:[[659,0,.15],[659,.17,.15],[659,.34,.3],[659,.68,.15],[659,.85,.15],[659,1.02,.3],[659,1.36,.15],[784,1.53,.15],[523,1.7,.22],[587,1.94,.1],[659,2.06,.5]]};
   function sfx(n){if(sound&&SONG[n])SONG[n].forEach(s=>tone(s[0],s[1],s[2],s[3],s[4]))}
+  /* the sleigh's own music: the whole Jingle Bells chorus (1857, public domain) as [semitones above C5, beats],
+     sequenced on the ride clock so it starts with the sleigh and its last note rings as the sleigh leaves the screen */
+  const BEAT=.17,TUNE=[[4,1],[4,1],[4,2],[4,1],[4,1],[4,2],[4,1],[7,1],[0,1.5],[2,.5],[4,4],[5,1],[5,1],[5,1.5],[5,.5],[5,1],[4,1],[4,1],[4,.5],[4,.5],[4,1],[2,1],[2,1],[4,1],[2,2],[7,2],
+    [4,1],[4,1],[4,2],[4,1],[4,1],[4,2],[4,1],[7,1],[0,1.5],[2,.5],[4,4],[5,1],[5,1],[5,1.5],[5,.5],[5,1],[4,1],[4,1],[4,.5],[4,.5],[7,1],[7,1],[5,1],[2,1],[0,4]],
+    BASS=[0,0,0,0,5,0,2,7,0,0,0,0,5,0,7,0],SONG_BEATS=64,SONG_LEN=SONG_BEATS*BEAT;
+  let tune=null;
+  function tuneStart(beat){const a=ac();if(!a)return false;tuneStop();
+    const bus=a.createGain();bus.gain.value=1;bus.connect(a.destination);
+    const ev=[];let b=0;
+    TUNE.forEach(n=>{ev.push([b*beat,523.25*Math.pow(2,n[0]/12),Math.min(.7,n[1]*beat*.9),'square',.045]);b+=n[1]});
+    BASS.forEach((n,i)=>[0,2].forEach(k=>ev.push([(i*4+k)*beat,130.81*Math.pow(2,n/12),beat*1.7,'triangle',.07])));
+    ev.sort((x,y)=>x[0]-y[0]);tune={bus,ev,i:0};return true}
+  function tuneStep(t){const u=tune,a=AC;if(!u)return;
+    while(u.i<u.ev.length){const e=u.ev[u.i];if(e[0]>t+.1)return;u.i++;
+      if(a.state!=='running'||e[0]<t-.25)continue;
+      const s=a.currentTime+Math.max(0,e[0]-t),o=a.createOscillator(),g=a.createGain();o.type=e[3];o.frequency.setValueAtTime(e[1],s);
+      g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(e[4],s+.012);g.gain.exponentialRampToValueAtTime(.0001,s+e[2]);o.connect(g);g.connect(u.bus);o.start(s);o.stop(s+e[2]+.05)}}
+  function tuneStop(){const u=tune;if(!u)return;tune=null;
+    try{const n=AC.currentTime;u.bus.gain.cancelScheduledValues(n);u.bus.gain.setValueAtTime(u.bus.gain.value,n);u.bus.gain.linearRampToValueAtTime(.0001,n+.5);setTimeout(()=>{try{u.bus.disconnect()}catch(e){}},1200)}catch(e){}}
   function setSnow(v){snow=!!v&&!reduce;try{localStorage.setItem('elfos-snow',snow?'1':'0')}catch(e){}if(snow){flakes.forEach(f=>Object.assign(f,mk(false)));wake()}syncToggles()}
-  function setSound(v){sound=!!v;try{localStorage.setItem('elfos-sound',sound?'1':'0')}catch(e){}if(sound)ac();syncToggles()}
+  function setSound(v){sound=!!v;try{localStorage.setItem('elfos-sound',sound?'1':'0')}catch(e){}if(sound)ac();else tuneStop();syncToggles()}
   return{burst,floatText,flash,flyover,sfx,setSnow,setSound,get snow(){return snow},get sound(){return sound}};
 })();
 
@@ -521,7 +543,7 @@ const CMD=(function(){
   const tagH=(t,c)=>'<span class="tag'+c+'">'+t+'</span>';
   const via=(h,f)=>()=>{lastFocus=$('#cmdBtn');if(location.hash!=='#'+h)location.hash='#'+h;f()};
   function all(){const R=[];
-    [['dashboard','Dashboard','home'],['toyworks','Toyworks','toy'],['mailroom','Mailroom','mail'],['stables','Stables','shoe'],['brand','Brand','swatch']].forEach(v=>R.push({g:'Go to',label:v[1],icon:v[2],kw:'screen page open',run:()=>{location.hash='#'+v[0]}}));
+    [['dashboard','Dashboard','home'],['toyworks','Toyworks','toy'],['workshop','Workshop','work'],['mailroom','Mailroom','mail'],['stables','Stables','shoe'],['brand','Brand','swatch']].forEach(v=>R.push({g:'Go to',label:v[1],icon:v[2],kw:'screen page open',run:()=>{location.hash='#'+v[0]}}));
     BATCHES.forEach(b=>R.push({g:'Batches',label:b.toy,meta:b.id+', '+STAGES[b.stage]+', Line '+b.line+' '+lineName(b.line),tag:b.stage===5?tagH('Done',' plain'):tagH(ST[b.status][0],ST[b.status][1]),icon:'toy',kw:b.to+' '+b.due+' batch',need:b.status!=='ok'&&b.stage<5,run:via('toyworks',()=>openBatch(b.id))}));
     LETTERS.forEach(l=>R.push({g:'Letters',label:l.from+', '+l.age,meta:l.wishes.map(w=>w[0]).join(' and ')+', '+l.place,tag:tagH(MST[l.status][0],MST[l.status][1]),icon:'mail',kw:l.id+' letter wish',need:l.status==='review',run:via('mailroom',()=>openLetter(l.id))}));
     DEER.forEach(d=>{const s=dstat(d);R.push({g:'Reindeer',label:d.name,meta:d.slot+', fitness '+d.fit+'%',tag:tagH(s[0],s[1]),icon:'shoe',kw:'reindeer',need:d.fly&&d.fit<80,run:via('stables',()=>openDeer(d.id))})});
@@ -600,3 +622,120 @@ document.addEventListener('click',e=>{
 let typed='';
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1||/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;
   typed=(typed+e.key.toLowerCase()).slice(-6);if(typed==='hohoho'){typed='';FX.flyover();toast('Ho ho ho! The sleigh is out for a test flight.')}});
+
+/* ---------- v4 extensions: dashboard fill, stable scene, Elf Workshop page, hidden pixel friends ---------- */
+function pix(rows,pal,cls,dy,dx){let h='';dy=dy||0;dx=dx||0;
+  rows.forEach((row,y)=>{let x=0;while(x<row.length){const ch=row[x];if(ch==='.'){x++;continue}let x2=x;while(x2<row.length&&row[x2]===ch)x2++;
+    h+='<rect x="'+(x+dx)+'" y="'+(y+dy)+'" width="'+(x2-x)+'" height="1" fill="'+(pal[ch]||'#F0F')+'"'+(cls&&cls[ch]?' class="'+cls[ch]+'"':'')+'/>';x=x2}});return h}
+const spr=(rows,pal)=>'<svg viewBox="0 0 '+rows[0].length+' '+rows.length+'" width="'+rows[0].length*4+'" height="'+rows.length*4+'" shape-rendering="crispEdges" aria-hidden="true">'+pix(rows,pal)+'</svg>';
+(function(){const d=document.querySelector('svg defs');if(!d)return;const s=document.createElementNS('http://www.w3.org/2000/svg','symbol');s.id='i-work';s.setAttribute('viewBox','0 0 12 12');
+  s.innerHTML=pix(["....XXXX....",".XX.XXXX.XX.",".XXXXXXXXXX.","..XXXXXXXX..","XXXXX..XXXXX","XXXX....XXXX","XXXX....XXXX","XXXXX..XXXXX","..XXXXXXXX..",".XXXXXXXXXX.",".XX.XXXX.XX.","....XXXX...."],{X:'currentColor'});d.appendChild(s)})();
+
+/* dashboard: what holds readiness back, and an advent calendar under the countdown */
+function renderNeck(){const el=$('#neck');if(!el)return;
+  const q=[[G.plan-G.built,'still to be built'],[G.built-G.wrapped,'built and waiting to be wrapped'],[G.wrapped-G.loaded,'wrapped and waiting at the loading bay'],[G.loaded-G.stocked,'on the sleigh, waiting for a depot run']].sort((a,b)=>b[0]-a[0])[0];
+  el.innerHTML='<span>Biggest queue</span><b>'+fmtM(q[0])+' gifts</b> are '+q[1]+'.'}
+hook('paintReady',renderNeck);renderNeck();
+let advDay=-1;
+function renderAdvent(){const el=$('#advent');if(!el)return;const n=new Date(),d=n.getDate(),open=n.getMonth()===11?Math.min(24,d):0;advDay=d;
+  let h='<div class="adv-h"><span>Advent calendar</span><b class="num">'+open+' of 24</b></div><div class="adv-g" aria-hidden="true">';
+  for(let i=1;i<=24;i++)h+='<i class="'+(i<=open?'o':i===open+1?'next':'')+(i===24?' eve':'')+'">'+i+'</i>';
+  el.innerHTML=h+'</div>'}
+renderAdvent();setInterval(()=>{if(new Date().getDate()!==advDay)renderAdvent()},60000);
+
+/* stables: every reindeer in its stall, with its own idle rhythm */
+const R_HEAD=[".......A..A..A..",".......AA.A.AA..","........AAAAA...",".........A.A....",".........BBB....",".........BBEB...",".........BBBTTN.",".........BBTT..."],
+  R_STORE=["................","................","................","................","....YYYYYYYY....","....YZYYYZYY....","....RRRRRRRR....","....YYZYYYZY....","....YYYYYYYY....","YYYYYYYSYYYYYYYY","YZYYYZYSYZYYYZYY","RRRRRRRSRRRRRRRR","YYZYYYZSYYZYYYZY","YYYYYYYSYYYYYYYY","YZYYYZYSYZYYYZYY","................"],
+  R_TORSO=["..BBBBBBBGRG....","..BBBBBBBBBB....","..BBBBBBBBBB....","..BBTTTTTTBB...."],R_LEGS=["...B.S..S.B.....","...B.S..S.B.....","...B.S..S.B.....","...H.H..H.H....."],
+  COATS=[['#B27A40','#DCB27F','#8F5C2A'],['#A46C35','#D4A873','#7E4F22'],['#C08A4E','#E6C08E','#9A6A36'],['#96602C','#CFA06A','#6F4720']];
+function deerSvg(d,i){const c=COATS[i%COATS.length],pal={A:'#664019',B:c[0],T:c[1],S:c[2],E:'#0C0F1A',N:'#664019',G:'#31C547',R:'#ED4033',H:'#664019'};
+  const hay=d.fed?pix(["..Y.",".YZY","YYZY"],{Y:'#E3B94A',Z:'#C79A2B'},null,13,12):pix(["Q..Q","QQQQ"],{Q:'#4A2F17'},null,14,12);
+  return '<svg class="rd" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" style="--coat:'+c[0]+'"><g class="r-legs">'+pix(R_LEGS,pal,null,12)+'</g><g class="r-top"><rect class="r-tail" x="1" y="9" width="1" height="1" fill="#F8F3E7"/>'+pix(R_TORSO,pal,null,9)+'<g class="r-head">'+pix(R_HEAD,pal,{E:'r-eye'},1)+'<rect class="r-ear" x="8" y="5" width="1" height="1" fill="'+c[2]+'"/></g></g>'+hay+'</svg>'}
+function renderStableScene(){const el=$('#stable');if(!el)return;
+  const fly=DEER.filter(d=>d.fly).sort((a,b)=>SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)),all=fly.concat(DEER.filter(d=>!d.fly));
+  el.innerHTML=all.map(d=>{const i=DEER.indexOf(d),s=dstat(d),w=d.slot.split(' pair, ');
+    const pos=d.resting?'Resting':!d.fly?'Bench':(({Lead:'Lead',Second:'2nd',Third:'3rd',Wheel:'Wheel'})[w[0]]||w[0])+' '+(w[1]==='left'?'L':'R');
+    return '<button class="stall '+(s[1].trim()||'ok')+(d.fly?'':' bench')+(d.resting?' rest':'')+(i%3===1?' nod':'')+(SF.who==='fly'&&!d.fly||SF.who==='bench'&&d.fly?' off':'')+'" data-deer="'+d.id+'" data-pos="'+pos+'" aria-label="'+d.name+'. '+s[0]+', fitness '+d.fit+'%. '+(d.fly?d.slot:'On the bench')+'." style="--rb:'+(2.2+(i*37%10)/10)+'s;--re:'+(4+(i*53%30)/10)+'s;--rt:'+(2.8+(i*29%20)/10)+'s;--rk:'+(3.5+(i*41%40)/10)+'s;--rn:'+(7+(i*23%40)/10)+'s;--ro:-'+(i*17%30)/10+'s">'+deerSvg(d,i)+(d.resting?'<i class="zz" aria-hidden="true">z</i>':d.fly&&d.fit<65?'<i class="alert" aria-hidden="true">!</i>':'')+'<span class="plate"><i></i>'+d.name+'</span></button>'}).join('')
+    +'<div class="stall store" data-pos="Store" aria-hidden="true"><svg class="rd" viewBox="0 0 16 16" shape-rendering="crispEdges">'+pix(R_STORE,{Y:'#E3B94A',Z:'#C79A2B',R:'#8F5C2A',S:'#A87F22'})+'</svg><span class="plate"><i></i>Hay</span></div>';
+}
+hook('renderStables',renderStableScene);renderStableScene();
+
+/* Elf Workshop: the floor with all four lines, and the chain of command */
+VIEWS.workshop='Workshop';
+const LEADS={1:'Juniper',2:'Clove',3:'Lumi',4:'Alder'},MYLINE=3,CREW0={},HELPERS=['Mossy','Twig'],
+  CREW={'TW-2052':['Pip','Saffi','Nutmeg'],'TW-2053':['Tinka','Figgy','Birch','Holly'],'TW-2054':['Fennel','Tansy','Sorrel']},
+  RIB={ok:'#31C547',warn:'#FFA015',bad:'#ED4033',done:'#FFCC00'},TOOLC=['#DCB27F','#ED4033','#F8F3E7','#FFCC00','#B27A40'],
+  ELF=["....H...","...HH...","..HHHH..",".WWWWWW.","FFFFFFFF","..FFFF..",".GGGGGG.","FGGYGGGF",".GGGGGG.","..KK.KK.",".KKK.KKK"],
+  CRATE=["..RR.RR...","...RRR....","BBBBRRBBBB","BPPPRRPPPB","RRRRRRRRRR","BPPPRRPPPB","BPPPRRPPPB","BBBBRRBBBB"];
+BATCHES.forEach(b=>CREW0[b.id]=b.crew);
+const WSEEN={},WARR={};let WLAST=null;
+const elfPal=h=>({H:h,W:'#F8F3E7',F:'#DCB27F',G:'#1B8F2E',Y:'#FFCC00',K:'#664019'});
+const elfSvg=(hat,tool,delay)=>'<svg class="elf" viewBox="0 0 10 11" shape-rendering="crispEdges" aria-hidden="true" style="--d:-'+delay+'s">'+pix(ELF,elfPal(hat))+(tool?'<g class="tool"><rect x="8" y="3" width="2" height="2" fill="'+tool+'"/><rect x="8" y="5" width="1" height="2" fill="#664019"/></g>':'')+'</svg>';
+const elfHead=hat=>'<svg class="elfhead" viewBox="0 0 8 6" shape-rendering="crispEdges" aria-hidden="true">'+pix(ELF.slice(0,6),elfPal(hat))+'</svg>';
+function renderWorkshop(){
+  const fl=$('#floor');if(!fl)return;
+  const mine=BATCHES.filter(b=>b.line===MYLINE),L=LINES.find(l=>l.id===MYLINE),crew=mine.reduce((a,b)=>a+b.crew,0),att=mine.filter(b=>b.status!=='ok'&&b.stage<5);
+  const tile=(a,b,c)=>'<div class="stage stat"><span>'+a+'</span><b class="num">'+b+'</b><small>'+c+'</small></div>';
+  $('#workTiles').innerHTML=tile('Your line','Line '+MYLINE,L.name)+tile('Crew on shift',crew,'elves across '+mine.length+' batches')+tile('Output',L.rate.toLocaleString('en'),'toys an hour, '+LST[L.status].toLowerCase())+tile('Needs you',att.length,att.length?att.map(b=>b.toy).join(' and '):'every batch is on pace');
+  const now=Date.now();
+  let h='<div class="fl-row fl-head"><span></span>'+STAGES.map((s,i)=>'<span><b>'+(i+1)+'</b>'+s+'</span>').join('')+'</div>';
+  LINES.forEach(l=>{const me=l.id===MYLINE;
+    h+='<div class="fl-row '+l.status+(me?' mine':'')+'" style="--spd:'+Math.max(.5,Math.min(2.4,1200/l.rate)).toFixed(2)+'s"><div class="fl-label"><i class="lamp"></i><b>Line '+l.id+'</b><span>'+l.name+'</span><small>'+LEADS[l.id]+' leads</small><small>'+l.rate.toLocaleString('en')+' an hour</small></div>';
+    STAGES.forEach((s,i)=>{h+='<div class="fl-cell">';
+      BATCHES.filter(b=>b.line===l.id&&b.stage===i).forEach((b,k)=>{const st=b.stage===5?'done':b.status,helped=b.crew>CREW0[b.id],key=b.stage+(helped?'h':'');
+        if(WSEEN[b.id]!==undefined&&WSEEN[b.id]!==key){WARR[b.id]=now;WLAST=b.id}WSEEN[b.id]=key;
+        h+='<button class="grp '+st+(now-(WARR[b.id]||0)<1200?' arrive':'')+'" data-wb="'+b.id+'" aria-label="'+b.toy+', '+(st==='done'?'on the sleigh':ST[b.status][0].toLowerCase())+'. Open batch."><span class="lbl">'+b.toy+'</span><svg class="cr" viewBox="0 0 10 8" shape-rendering="crispEdges" aria-hidden="true">'+pix(CRATE,{B:'#8F5C2A',P:'#DCB27F',R:RIB[st]})+'</svg>';
+        if(i<5){h+='<span class="elves">';for(let e=0;e<Math.min(2,b.crew);e++)h+=elfSvg('#31C547',TOOLC[i],((e*.23+k*.4+l.id*.11)%1).toFixed(2));
+          if(helped)for(let e=0;e<2;e++)h+=elfSvg('#ED4033',TOOLC[i],(.15+e*.3).toFixed(2));h+='</span>'}
+        h+='</button>'});
+      h+='</div>'});
+    h+='<i class="parcel"></i><i class="parcel p2"></i><i class="parcel p3"></i>'+(me?'<span class="boss" aria-hidden="true"><span class="boss-f">'+elfSvg('#FFCC00',null,0)+'</span></span>':'')+'</div>'});
+  fl.innerHTML=h;
+  const node=(cls,ico,name,role,tag)=>'<div class="org-node pxb '+cls+'">'+ico+'<span><b>'+name+'</b><small>'+role+'</small></span>'+(tag||'')+'</div>';
+  let o=node('top','<svg class="hatico" viewBox="0 0 12 12" aria-hidden="true"><use href="#hat"/></svg>','Santa','Chief of Christmas')+'<i class="org-v"></i>'+node('',elfHead('#ED4033'),'Bramble','Workshop chief')+'<i class="org-v"></i><div class="org-row leads">';
+  LINES.forEach(l=>{const me=l.id===MYLINE;o+='<div class="org-col">'+node(me?'you':'',elfHead(me?'#FFCC00':'#31C547'),LEADS[l.id]+(me?' (you)':''),'Leads Line '+l.id+', '+l.name,'<span class="tag'+ST[l.status][1]+'">'+LST[l.status]+'</span>')+'</div>'});
+  o+='</div><div class="org-row crews">';
+  mine.forEach(b=>{const names=(CREW[b.id]||[]).slice(0,CREW0[b.id]),help=b.crew>CREW0[b.id]?HELPERS:[];
+    o+='<div class="org-col"><button class="org-node pxb crew" data-wb="'+b.id+'"><span class="crew-h"><b>'+b.toy+'</b>'+(b.stage===5?'<span class="tag plain">Done</span>':'<span class="tag'+ST[b.status][1]+'">'+ST[b.status][0]+'</span>')+'</span><small>'+STAGES[b.stage]+', '+b.crew+' elves</small><span class="crew-l">'+names.map(n=>'<span class="chipelf">'+elfHead('#31C547')+n+'</span>').join('')+help.map(n=>'<span class="chipelf help">'+elfHead('#ED4033')+n+'</span>').join('')+'</span></button></div>'});
+  $('#org').innerHTML=o+'</div>';
+}
+hook('repaint',renderWorkshop);renderWorkshop();
+document.addEventListener('click',e=>{const c=e.target.closest('[data-wb]');if(c){lastFocus=c;openBatch(c.dataset.wb)}});
+/* after the drawer closes, hand focus back to the redrawn crate and replay its arrival so the change is seen */
+hook('closeBatch',()=>{const lf=lastFocus,id=WLAST;WLAST=null;
+  if(lf&&lf.dataset&&!lf.isConnected){const n=document.querySelector(lf.dataset.wb?'.view.on [data-wb="'+lf.dataset.wb+'"]':lf.classList.contains('stall')?'.stall[data-deer="'+lf.dataset.deer+'"]':'#none');if(n)n.focus({preventScroll:true})}
+  if(id)setTimeout(()=>{const g=document.querySelector('.grp[data-wb="'+id+'"]');if(g){g.classList.remove('arrive');void g.offsetWidth;g.classList.add('arrive')}},120)});
+if(location.hash==='#workshop')route();
+
+/* hidden pixel friends: hover a faint sparkle to meet one; folklore and public-domain stories only */
+(function(){
+  const S='#F8F3E7',K='#0C0F1A',R='#ED4033',Y='#FFCC00',F='#DCB27F',cardOf=id=>()=>{const e=$(id);return e&&e.closest('.card')},q=s=>()=>$(s),HDR='right:2px;top:-10px',COR='right:1px;top:1px';
+  const E=[
+   {id:'snowman',name:'Snowman',cap:'Built on the night shift. Melts in June.',host:q('#v-dashboard .hello'),css:HDR,pal:{G:'#1B8F2E',W:S,E:K,O:'#FFA015',R:R,B:'#8F5C2A',K:K},
+    rows:["....GGGG....","...GGGGGG...","...WWWWWW...","..WWEWWEWW..","..WWWWOOWW..","...WWWWWW...","..RRRRRRRR..",".B.WWWWWW.B.",".BWWWWKWWWB.","..WWWWWWWW..","..WWWWKWWW..","..WWWWWWWW..","...WWWWWW..."]},
+   {id:'mouse',name:'Christmas mouse',cap:'Not a creature was stirring, not even a mouse.',host:q('#v-dashboard .count'),css:COR,pal:{M:'#9AA3B5',P:'#F2A7B0',E:K,N:'#F2A7B0',T:'#F2A7B0'},
+    rows:[".....MM.....","....MPPM....","..MMMMMMMM..",".MMEMMMMMMM.","NMMMMMMMMMMT",".MMMMMMMMM.T","..........TT"]},
+   {id:'cat',name:'Yule Cat',cap:'The Yule Cat of Iceland. Wear something new.',host:cardOf('#tasks'),css:COR,pal:{K:'#4A5578',Y:Y},
+    rows:[".K.K..........",".KKK........KK",".YKY.......KK.",".KKKKKKKKKKK..",".KKKKKKKKKKK..","..KKKKKKKKKK..","..KK.KK.KK.KK.","..KK.KK.KK.KK."]},
+   {id:'candy',name:'Szaloncukor',cap:'Szaloncukor. The wrapper stays on the tree, the sweet does not.',host:cardOf('#posts'),css:COR,pal:{W:S,R:R,Y:Y},
+    rows:["W..W......W..W",".WWW.RRRR.WWW.","WWWWRRYYRRWWWW","WWWWRRYYRRWWWW",".WWW.RRRR.WWW.","W..W......W..W"]},
+   {id:'nut',name:'Nutcracker',cap:'The Nutcracker. On guard since 1816.',host:q('#v-toyworks .hello'),css:HDR,pal:{K:'#3B4A6B',Y:Y,F:F,E:K,W:S,R:R},
+    rows:["..KKKKKK..","..KKKKKK..","..KYYYYK..","..KKKKKK..","..FFFFFF..","..FEFFEF..","..WWWWWW..","..FWWWWF..",".RRRYYRRR.","RRRRYRRRRR","RRRRYRRRRR",".RRRYRRRR.","..WW..WW..","..WW..WW..","..KK..KK..",".KKK..KKK."]},
+   {id:'ginger',name:'Gingerbread Man',cap:'You can’t catch me, I’m the Gingerbread Man!',host:cardOf('#floor'),css:COR,pal:{B:'#B27A40',E:K,W:S,R:R,G:'#31C547'},
+    rows:["....BBBB....","...BBBBBB...","...BEBBEB...","...BBWWBB...","....BBBB....",".BBBBBBBBBB.","BWBBBRBBBBWB",".BBBBBBBBBB.","...BBGBBB...","...BBBBBB...","..BBB..BBB..",".BWB....BWB.",".BBB....BBB."]},
+   {id:'krampus',name:'Krampusz',cap:'Krampusz keeps the other list.',host:q('#v-mailroom .hello'),css:HDR,pal:{T:F,K:'#5A3A2A',Y:Y,W:S,R:R,P:'#B27A40'},
+    rows:[".T........T.",".TT......TT.","..TKKKKKKT..","..KKKKKKKK..","..KYKKKKYK..","..KKKKKKKK..","..KKWRRWKK..","...KKRRKK...",".KKKKRKKKKP.","KKKKKKKKKKP.","KK.KKKKKK.PP","...KKKKKK..P","...KK..KK...","..KKK..KKK.."]},
+   {id:'goat',name:'Yule Goat',cap:'The Yule Goat. Made of straw, so keep it away from the lanterns.',host:cardOf('#stable'),css:COR,pal:{H:'#C79A2B',S:'#E3B94A',E:K,R:R},
+    rows:["..........HH..",".........HH.H.",".........SSS..","........SSSES.","........RRSS..",".SSSSSSSSSS...","SSSRSSSSRSSS..","SSSRSSSSRSS...",".SS.SS..SS.SS.",".RR.RR..RR.RR.",".SS.SS..SS.SS."]},
+   {id:'scrooge',name:'Scrooge',cap:'Bah! Humbug!',host:q('#v-brand .hello'),css:HDR,pal:{W:S,F:F,G:'#9AA3B5',E:K,K:K,D:'#BA1A1A',Y:Y},
+    rows:["......WW.....",".....WWWW.W..","....WWWWWW...","....FFFFFF...","...GFEFFEFG..","....FFFFFF...","....FFKKFF...","...DDDDDDDD..","..DDDDDDDDDD.",".FDDDDDDDDDFY","..DDDDDDDD.W.","..DDDDDDDD.W.","..DDDDDDDD...","...FF..FF...."]}];
+  let found=[];try{found=JSON.parse(localStorage.getItem('elfos-eggs')||'[]')}catch(e){}
+  E.forEach(g=>{const host=g.host();if(!host)return;host.classList.add('egg-host');
+    const el=document.createElement('span');el.className='egg'+(found.includes(g.id)?' found':'');el.dataset.egg=g.id;el.setAttribute('aria-hidden','true');el.style.cssText=g.css;
+    el.innerHTML='<i></i><span class="egg-pop">'+spr(g.rows,g.pal)+'<em>'+g.cap+'</em></span>';
+    const hit=ev=>{if(ev.type==='pointerdown'){el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3400)}
+      if(found.includes(g.id))return;found.push(g.id);el.classList.add('found');try{localStorage.setItem('elfos-eggs',JSON.stringify(found))}catch(e){}
+      const r=el.getBoundingClientRect();FX.burst(r.left+11,r.top+11,14);FX.sfx('tick');
+      if(found.length>=E.length){toast('All '+E.length+' secrets found. Ho ho ho!');setTimeout(FX.flyover,600)}else toast('Secret found: '+g.name+'. '+found.length+' of '+E.length+'.')};
+    el.addEventListener('pointerenter',hit);el.addEventListener('pointerdown',hit);host.appendChild(el)});
+})();
