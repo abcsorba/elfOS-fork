@@ -45,7 +45,8 @@ function drawMap(){
   $('#land').setAttribute('d',d);
   $('#plan').setAttribute('d',SEGS.map(s=>segD(s,1)).join(''));
   const w=$('#map').getBoundingClientRect().width||560;MK=Math.max(1,Math.min(2.1,560/w));
-  $('#stops').innerHTML=STOPS.map(s=>{const end=s.x>840;return '<g class="stop" data-i="'+s.i+'" tabindex="0" role="button" aria-label="'+s.name+' depot"><circle cx="'+s.x.toFixed(1)+'" cy="'+s.y.toFixed(1)+'" r="'+18*MK+'" fill="transparent"/><circle class="ring" cx="'+s.x.toFixed(1)+'" cy="'+s.y.toFixed(1)+'" r="5"/><circle class="ring b" cx="'+s.x.toFixed(1)+'" cy="'+s.y.toFixed(1)+'" r="5"/><circle class="d" cx="'+s.x.toFixed(1)+'" cy="'+s.y.toFixed(1)+'" r="'+(6.5*MK).toFixed(1)+'"/><text x="'+(s.x+(end?-14:14)*MK).toFixed(1)+'" y="'+(s.y+5*MK).toFixed(1)+'" style="font-size:'+(15*MK).toFixed(0)+'px"'+(end?' text-anchor="end"':'')+'>'+s.name+'</text></g>'}).join('');
+  const sq=(c,s,h,x)=>'<rect'+(c?' class="'+c+'"':'')+' x="'+(s.x-h).toFixed(1)+'" y="'+(s.y-h).toFixed(1)+'" width="'+(2*h).toFixed(1)+'" height="'+(2*h).toFixed(1)+'"'+(x||'')+'/>';
+  $('#stops').innerHTML=STOPS.map(s=>{const end=s.x>840;return '<g class="stop" data-i="'+s.i+'" tabindex="0" role="button" aria-label="'+s.name+' depot">'+sq('',s,18*MK,' fill="transparent"')+sq('ring',s,5)+sq('ring b',s,5)+sq('d',s,6*MK)+'<text x="'+(s.x+(end?-14:14)*MK).toFixed(1)+'" y="'+(s.y+5*MK).toFixed(1)+'" style="font-size:'+(13*MK).toFixed(0)+'px"'+(end?' text-anchor="end"':'')+'>'+s.name+'</text></g>'}).join('');
 }
 function paintStops(){document.querySelectorAll('.stop').forEach(g=>{const s=STOPS[+g.dataset.i];g.setAttribute('class','stop '+s.state+(T.sel===s.i?' sel':''))})}
 function paintSanta(){
@@ -118,9 +119,9 @@ function renderTasks(){
   $('#tasks').innerHTML=TASKS.map(t=>'<li class="task"><button class="tk" role="checkbox" aria-checked="'+t.done+'" data-id="'+t.id+'"><span class="box">'+ic('check')+'</span><span class="tx">'+t.tx+'</span></button>'+(t.done?'<time>'+t.time+'</time>':t.batch?'<button class="btn sm" data-open="'+t.batch+'">Open batch</button>':t.go?'<a class="btn sm" href="#'+t.go+'">Open '+VIEWS[t.go]+'</a>':'<time>'+t.time+'</time>')+'</li>').join('');
   paintSub();
 }
-function spark(l){const mx=Math.max.apply(0,l.sp),mn=Math.min.apply(0,l.sp)-2,c=l.status==='bad'?'#E8384F':l.status==='warn'?'#E6B866':'#F1F6F3';
+function spark(l){const mx=Math.max.apply(0,l.sp),mn=Math.min.apply(0,l.sp)-2,c=l.status==='bad'?'#ED4033':l.status==='warn'?'#FFA015':'#31C547';
   const p=l.sp.map((v,i)=>[2+i*6,23-(v-mn)/(mx-mn)*19]),s=p.map(q=>q.join(',')).join(' '),e=p[p.length-1];
-  return '<svg viewBox="0 0 70 26" aria-hidden="true"><polygon points="2,25 '+s+' 68,25" fill="'+c+'" opacity=".14"/><polyline points="'+s+'" fill="none" stroke="'+c+'" stroke-width="1.6" stroke-linejoin="round"/><circle cx="'+e[0]+'" cy="'+e[1]+'" r="2.4" fill="'+c+'"/></svg>'}
+  return '<svg viewBox="0 0 70 26" aria-hidden="true"><polygon points="2,25 '+s+' 68,25" fill="'+c+'" opacity=".14"/><polyline points="'+s+'" fill="none" stroke="'+c+'" stroke-width="2" stroke-linejoin="miter"/><rect x="'+(e[0]-2.5)+'" y="'+(e[1]-2.5)+'" width="5" height="5" fill="'+c+'"/></svg>'}
 function renderLines(){
   $('#lines').innerHTML=LINES.map(l=>'<button class="linerow" data-line="'+l.id+'"><span><b style="font-weight:600">Line '+l.id+', '+l.name+'</b><small class="num">'+l.rate.toLocaleString('en')+' toys an hour</small></span>'+spark(l)+'<span class="tag'+ST[l.status][1]+'">'+LST[l.status]+'</span></button>').join('');
 }
@@ -169,7 +170,7 @@ function helpBatch(id){
 }
 
 /* ---------- brand, routing, events ---------- */
-const SW=[['Polar night','#0A1A17'],['Pine','#10241F'],['Snow','#F1F6F3'],['Candy red','#E8384F'],['Peppermint','#FFF6F2'],['Brass bell','#E6B866']];
+const SW=[['Night','#0C0F1A'],['Card','#0D1420'],['Border','#12401B'],['Text','#F8F3E7'],['Red','#ED4033'],['Red deep','#BA1A1A'],['Green','#31C547'],['Green deep','#1B8F2E'],['Gold','#FFCC00'],['Amber','#FFA015']];
 const VIEWS={dashboard:'Dashboard',toyworks:'Toyworks',mailroom:'Mailroom',stables:'Stables',brand:'Brand'};
 function route(){
   const h=location.hash.slice(1),v=VIEWS[h]?h:'dashboard';

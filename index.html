@@ -4,11 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ElfOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@700&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="hat" viewBox="0 0 28 28"><path fill="#fff" d="M6 20C6 11 12 5 19 6c3 .5 5 3 5 6l-2.500.5c-.5-2-1.500-3-3-3 1 3 1.500 6.500 1.500 10.500z"/><rect x="4" y="19" width="18" height="5" rx="2.500" fill="#fff"/><circle cx="23" cy="14" r="2.500" fill="#E6B866"/></symbol>
+<symbol id="hat" viewBox="0 0 12 12"><rect x="7" y="1" width="2" height="1" fill="#F8F3E7"/><rect x="5" y="2" width="2" height="1" fill="#ED4033"/><rect x="7" y="2" width="2" height="1" fill="#F8F3E7"/><rect x="4" y="3" width="4" height="1" fill="#ED4033"/><rect x="3" y="4" width="6" height="1" fill="#ED4033"/><rect x="3" y="5" width="6" height="1" fill="#ED4033"/><rect x="2" y="6" width="8" height="1" fill="#ED4033"/><rect x="2" y="7" width="8" height="1" fill="#ED4033"/><rect x="1" y="8" width="10" height="1" fill="#F8F3E7"/><rect x="1" y="9" width="10" height="1" fill="#F8F3E7"/></symbol>
+<symbol id="s4mark" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="1" width="1" height="1" fill="#664019"/><rect x="10" y="1" width="1" height="1" fill="#664019"/><rect x="13" y="1" width="1" height="1" fill="#664019"/><rect x="7" y="2" width="2" height="1" fill="#664019"/><rect x="10" y="2" width="1" height="1" fill="#664019"/><rect x="12" y="2" width="2" height="1" fill="#664019"/><rect x="8" y="3" width="5" height="1" fill="#664019"/><rect x="9" y="4" width="1" height="1" fill="#664019"/><rect x="11" y="4" width="1" height="1" fill="#664019"/><rect x="8" y="5" width="1" height="1" fill="#8F5C2A"/><rect x="9" y="5" width="3" height="1" fill="#B27A40"/><rect x="9" y="6" width="2" height="1" fill="#B27A40"/><rect x="11" y="6" width="1" height="1" fill="#0C0F1A"/><rect x="12" y="6" width="1" height="1" fill="#B27A40"/><rect x="9" y="7" width="3" height="1" fill="#B27A40"/><rect x="12" y="7" width="2" height="1" fill="#DCB27F"/><rect x="14" y="7" width="1" height="1" fill="#664019"/><rect x="9" y="8" width="2" height="1" fill="#B27A40"/><rect x="11" y="8" width="2" height="1" fill="#DCB27F"/><rect x="1" y="9" width="1" height="1" fill="#F8F3E7"/><rect x="2" y="9" width="7" height="1" fill="#B27A40"/><rect x="9" y="9" width="1" height="1" fill="#31C547"/><rect x="10" y="9" width="1" height="1" fill="#ED4033"/><rect x="11" y="9" width="1" height="1" fill="#31C547"/><rect x="2" y="10" width="10" height="1" fill="#B27A40"/><rect x="2" y="11" width="10" height="1" fill="#B27A40"/><rect x="2" y="12" width="2" height="1" fill="#B27A40"/><rect x="4" y="12" width="6" height="1" fill="#DCB27F"/><rect x="10" y="12" width="2" height="1" fill="#B27A40"/><rect x="3" y="13" width="1" height="1" fill="#B27A40"/><rect x="5" y="13" width="1" height="1" fill="#8F5C2A"/><rect x="8" y="13" width="1" height="1" fill="#8F5C2A"/><rect x="10" y="13" width="1" height="1" fill="#B27A40"/><rect x="3" y="14" width="1" height="1" fill="#B27A40"/><rect x="5" y="14" width="1" height="1" fill="#8F5C2A"/><rect x="8" y="14" width="1" height="1" fill="#8F5C2A"/><rect x="10" y="14" width="1" height="1" fill="#B27A40"/><rect x="3" y="15" width="1" height="1" fill="#664019"/><rect x="5" y="15" width="1" height="1" fill="#664019"/><rect x="8" y="15" width="1" height="1" fill="#664019"/><rect x="10" y="15" width="1" height="1" fill="#664019"/></symbol>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
 <symbol id="i-toy" viewBox="0 0 24 24"><rect x="3" y="12" width="8" height="8" rx="1.500"/><rect x="13" y="12" width="8" height="8" rx="1.500"/><rect x="8" y="4" width="8" height="8" rx="1.500"/></symbol>
 <symbol id="i-swatch" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8.500" cy="10" r="1"/><circle cx="12" cy="7.500" r="1"/><circle cx="15.500" cy="10" r="1"/></symbol>
@@ -22,7 +26,7 @@
 </defs></svg>
 <div class="shell">
 <nav class="dock" aria-label="ElfOS apps">
-  <div class="logo" title="ElfOS"><svg><use href="#hat"/></svg></div>
+  <div class="logo" title="S/4CLAUS"><svg><use href="#s4mark"/></svg></div>
   <a class="app" href="#dashboard" data-nav="dashboard"><span class="tile"><svg class="ic"><use href="#i-home"/></svg></span>Dashboard</a>
   <a class="app" href="#toyworks" data-nav="toyworks"><span class="tile"><svg class="ic"><use href="#i-toy"/></svg></span>Toyworks</a>
   <a class="app" href="#mailroom" data-nav="mailroom"><span class="tile"><svg class="ic"><use href="#i-mail"/></svg></span>Mailroom</a>
@@ -49,7 +53,7 @@
       <svg class="map" id="map" viewBox="0 0 1000 501" role="img" aria-label="World map showing Santa and the cities receiving gifts">
         <path class="land" id="land"/><path class="plan" id="plan"/><path class="trail-w" id="tw"/><path class="trail-r" id="tr"/>
         <g id="stops"></g>
-        <g id="santa"><circle r="27" fill="rgba(232,56,79,.22)"/><circle r="18" fill="#E8384F" stroke="#FFF6F2" stroke-width="3"/><use href="#hat" x="-12" y="-13" width="24" height="24"/></g>
+        <g id="santa"><rect x="-26" y="-26" width="52" height="52" fill="rgba(237,64,51,.2)"/><rect x="-19" y="-19" width="38" height="38" fill="#0C0F1A" stroke="#ED4033" stroke-width="3"/><use href="#hat" x="-14" y="-14" width="28" height="28"/></g>
       </svg>
       <div class="strip" id="strip"></div>
     </article>
@@ -98,13 +102,13 @@
 </section>
 
 <section class="view" id="v-brand">
-  <div class="hello"><div><h1>ElfOS brand</h1><p>Storybook warmth for the workshop, crisp tools for the work. Tap a colour to copy it.</p></div></div>
+  <div class="hello"><div><h1>S/4CLAUS brand</h1><p>The retro pixel identity for ElfOS. Tap a colour to copy it.</p></div></div>
   <div class="brand">
-    <article class="card"><div class="head"><div><h2>Logo</h2><p class="sub">An elf hat that also reads as a north arrow. The name joins a storybook serif to a modern sans.</p></div></div>
-      <div class="lockup"><div class="logo"><svg><use href="#hat"/></svg></div><div class="wm">Elf<span>OS</span></div></div></article>
-    <article class="card"><div class="head"><div><h2>Colour</h2><p class="sub">Candy stripes mean progress. Brass marks gifts delivered. Red text means a batch is behind.</p></div></div><div class="sw" id="sw"></div></article>
-    <article class="card"><div class="head"><div><h2>Type</h2><p class="sub">Fraunces for headlines and big numbers, DM Sans for everything you operate.</p></div></div>
-      <div class="spec num">Ready by the 24th</div><div class="spec2">Batch TW-2031 moved to Wrapping. 0123456789</div></article>
+    <article class="card"><div class="head"><div><h2>Logo</h2><p class="sub">A pixel reindeer on a 16-cell grid. In the navigation it stands alone, with no wordmark beside it.</p></div></div>
+      <div class="lockup"><div class="logo"><svg><use href="#s4mark"/></svg></div><div class="wm"><span class="w1">S/4</span><span class="w2">CLAUS</span><span class="tagline">ONE NIGHT. ZERO FAILURES.</span><span class="term">&gt; "Hey Claus, make no mistakes."</span></div></div></article>
+    <article class="card"><div class="head"><div><h2>Colour</h2><p class="sub">Green for links and success. Red for actions, active states and errors. Gold for dividers and featured cards. Amber for warnings.</p></div></div><div class="sw" id="sw"></div></article>
+    <article class="card"><div class="head"><div><h2>Type</h2><p class="sub">Press Start 2P for hero text, Silkscreen for headings and buttons, Share Tech Mono for reading, VT323 for labels.</p></div></div>
+      <div class="spec num">78.48%</div><div class="spec2"><b>ONE NIGHT. ZERO FAILURES.</b><span>Batch TW-2031 moved to Wrapping.</span><small>[ON TRACK] 0123456789</small></div></article>
     <article class="card"><div class="head"><div><h2>Principles</h2></div></div>
       <ul class="rules"><li><b>One number leads.</b> Christmas readiness is on every screen.</li><li><b>Colour only when it matters.</b> Calm screens, loud exceptions.</li><li><b>Every action moves the bar.</b> Elves see what their work changed.</li></ul></article>
   </div>
