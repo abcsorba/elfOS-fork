@@ -536,17 +536,18 @@ function feed(tx,k){const it={tx,k:k||'ok',at:hhmm(0),fresh:true};FEED.push(it);
 /* ---------- command search: Ctrl/Cmd+K or / ---------- */
 const CMD=(function(){
   const wrap=document.createElement('div');wrap.className='cmdk';wrap.hidden=true;
-  wrap.innerHTML='<div class="cmdk-box" role="dialog" aria-modal="true" aria-label="Search ElfOS"><label class="cmdk-in"><span aria-hidden="true">&gt;</span><input id="cmdkInput" type="text" autocomplete="off" spellcheck="false" placeholder="Search batches, letters, reindeer, actions" role="combobox" aria-expanded="true" aria-controls="cmdkList" aria-autocomplete="list"></label><div class="cmdk-list" id="cmdkList" role="listbox" aria-label="Results"></div><div class="cmdk-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div>';
+  wrap.innerHTML='<div class="cmdk-box" role="dialog" aria-modal="true" aria-label="Search ElfOS"><label class="cmdk-in"><span aria-hidden="true">&gt;</span><input id="cmdkInput" type="text" autocomplete="off" spellcheck="false" placeholder="Search batches, letters, names, reindeer, actions" role="combobox" aria-expanded="true" aria-controls="cmdkList" aria-autocomplete="list"></label><div class="cmdk-list" id="cmdkList" role="listbox" aria-label="Results"></div><div class="cmdk-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div>';
   document.body.appendChild(wrap);
-  const inp=$('#cmdkInput'),list=$('#cmdkList'),ORDER=['Needs you now','Go to','Batches','Letters','Reindeer','Actions'];
+  const inp=$('#cmdkInput'),list=$('#cmdkList'),ORDER=['Needs you now','Go to','Batches','Letters','Names','Reindeer','Actions'];
   let items=[],sel=0,back=null;
   const tagH=(t,c)=>'<span class="tag'+c+'">'+t+'</span>';
   const via=(h,f)=>()=>{lastFocus=$('#cmdBtn');if(location.hash!=='#'+h)location.hash='#'+h;f()};
   function all(){const R=[];
-    [['dashboard','Dashboard','home'],['toyworks','Toyworks','toy'],['workshop','Workshop','work'],['mailroom','Mailroom','mail'],['stables','Stables','shoe'],['brand','Brand','swatch']].forEach(v=>R.push({g:'Go to',label:v[1],icon:v[2],kw:'screen page open',run:()=>{location.hash='#'+v[0]}}));
+    [['dashboard','Dashboard','home'],['toyworks','Toyworks','toy'],['workshop','Workshop','work'],['mailroom','Mailroom','mail'],['naughty','Naughty list','list'],['stables','Stables','shoe'],['brand','Brand','swatch']].forEach(v=>R.push({g:'Go to',label:v[1],icon:v[2],kw:'screen page open',run:()=>{location.hash='#'+v[0]}}));
     BATCHES.forEach(b=>R.push({g:'Batches',label:b.toy,meta:b.id+', '+STAGES[b.stage]+', Line '+b.line+' '+lineName(b.line),tag:b.stage===5?tagH('Done',' plain'):tagH(ST[b.status][0],ST[b.status][1]),icon:'toy',kw:b.to+' '+b.due+' batch',need:b.status!=='ok'&&b.stage<5,run:via('toyworks',()=>openBatch(b.id))}));
     LETTERS.forEach(l=>R.push({g:'Letters',label:l.from+', '+l.age,meta:l.wishes.map(w=>w[0]).join(' and ')+', '+l.place,tag:tagH(MST[l.status][0],MST[l.status][1]),icon:'mail',kw:l.id+' letter wish',need:l.status==='review',run:via('mailroom',()=>openLetter(l.id))}));
     DEER.forEach(d=>{const s=dstat(d);R.push({g:'Reindeer',label:d.name,meta:d.slot+', fitness '+d.fit+'%',tag:tagH(s[0],s[1]),icon:'shoe',kw:'reindeer',need:d.fly&&d.fit<80,run:via('stables',()=>openDeer(d.id))})});
+    KIDS.forEach(k=>{const s=kst(k);R.push({g:'Names',label:k.name+', '+k.age,meta:k.place+', naughty list',tag:tagH(s[0],s[1]),icon:'list',kw:'naughty nice list child report coal apology',need:!k.v&&!k.asked&&lean(k)==='coal',run:via('naughty',()=>openKid(k.id))})});
     R.push({g:'Actions',label:T.paused?'Resume the Santa tracker':'Pause the Santa tracker',icon:T.paused?'play':'pause',kw:'map tracker santa',run:()=>$('#pause').click()});
     R.push({g:'Actions',label:FX.snow?'Turn snow off':'Turn snow on',icon:'snow',kw:'weather effects',run:()=>FX.setSnow(!FX.snow)});
     R.push({g:'Actions',label:FX.sound?'Turn sound off':'Turn sound on',icon:FX.sound?'mute':'sound',kw:'audio music',run:()=>FX.setSound(!FX.sound)});
@@ -728,7 +729,9 @@ if(location.hash==='#workshop')route();
    {id:'goat',name:'Yule Goat',cap:'The Yule Goat. Made of straw, so keep it away from the lanterns.',host:cardOf('#stable'),css:COR,pal:{H:'#C79A2B',S:'#E3B94A',E:K,R:R},
     rows:["..........HH..",".........HH.H.",".........SSS..","........SSSES.","........RRSS..",".SSSSSSSSSS...","SSSRSSSSRSSS..","SSSRSSSSRSS...",".SS.SS..SS.SS.",".RR.RR..RR.RR.",".SS.SS..SS.SS."]},
    {id:'scrooge',name:'Scrooge',cap:'Bah! Humbug!',host:q('#v-brand .hello'),css:HDR,pal:{W:S,F:F,G:'#9AA3B5',E:K,K:K,D:'#BA1A1A',Y:Y},
-    rows:["......WW.....",".....WWWW.W..","....WWWWWW...","....FFFFFF...","...GFEFFEFG..","....FFFFFF...","....FFKKFF...","...DDDDDDDD..","..DDDDDDDDDD.",".FDDDDDDDDDFY","..DDDDDDDD.W.","..DDDDDDDD.W.","..DDDDDDDD...","...FF..FF...."]}];
+    rows:["......WW.....",".....WWWW.W..","....WWWWWW...","....FFFFFF...","...GFEFFEFG..","....FFFFFF...","....FFKKFF...","...DDDDDDDD..","..DDDDDDDDDD.",".FDDDDDDDDDFY","..DDDDDDDD.W.","..DDDDDDDD.W.","..DDDDDDDD...","...FF..FF...."]},
+   {id:'belsnickel',name:'Belsnickel',cap:'Belsnickel. He asks if you’ve been good, but he already knows.',host:q('#v-naughty .hello'),css:HDR,pal:{K:'#5A3A2A',F:F,E:K,W:'#D8D2C4',B:'#7A5634',S:'#8F5C2A',D:'#3B2513'},
+    rows:["....KKKK....","...KKKKKK...","..KKKKKKKK..","...FFFFFF...","...FEFFEF...","..WFFFFFFW..","..WWWWWWWW..","...WWWWWW..S",".BBBWWWWBBBS","BBBBBWWBBBBS","BBBBBBBBBBBS",".BBBBBBBBB.S",".BBBBBBBBB..","..BB...BB...",".DDD...DDD.."]}];
   let found=[];try{found=JSON.parse(localStorage.getItem('elfos-eggs')||'[]')}catch(e){}
   E.forEach(g=>{const host=g.host();if(!host)return;host.classList.add('egg-host');
     const el=document.createElement('span');el.className='egg'+(found.includes(g.id)?' found':'');el.dataset.egg=g.id;el.setAttribute('aria-hidden','true');el.style.cssText=g.css;
@@ -739,3 +742,159 @@ if(location.hash==='#workshop')route();
       if(found.length>=E.length){toast('All '+E.length+' secrets found. Ho ho ho!');setTimeout(FX.flyover,600)}else toast('Secret found: '+g.name+'. '+found.length+' of '+E.length+'.')};
     el.addEventListener('pointerenter',hit);el.addEventListener('pointerdown',hit);host.appendChild(el)});
 })();
+
+/* ---------- Naughty list: the List, second checks, apologies ---------- */
+VIEWS.naughty='Naughty list';
+const LIST_YEAR={names:2412,nice:98.6};
+const KIDS=[
+ {id:'mila',name:'Mila',age:8,place:'Kraków, Poland',by:'Hazel',wish:['Music box','TW-2053'],deeds:[[3,'Shared her sledge with the new girl on her street'],[-2,'Hid her brother’s left boot for a whole week'],[-1,'Fed her broccoli to the dog under the table']],sorry:[3,'Gave the boot back with a sorry note tucked inside']},
+ {id:'theo',name:'Theo',age:7,place:'Bristol, UK',by:'Quince',wish:['Telescope','TW-2054'],deeds:[[2,'Read his baby brother a bedtime story every night'],[-3,'Said the dog ate his homework. The family has no dog']],sorry:[3,'Owned up to his teacher and did the homework twice']},
+ {id:'amara',name:'Amara',age:6,place:'Lagos, Nigeria',by:'Hazel',letter:'L-8844',wish:['Plush polar bear','TW-2040'],deeds:[[3,'Walked the neighbour’s dog every day of the rainy season'],[2,'Taught her little cousin to count to a hundred'],[-1,'Took an extra biscuit before dinner']]},
+ {id:'kenji',name:'Kenji',age:9,place:'Osaka, Japan',by:'Quince',letter:'L-8842',wish:['Toy robot','TW-2052'],deeds:[[3,'Carried his grandma’s shopping up four flights of stairs'],[-2,'Drew a moustache on the family portrait']]},
+ {id:'lucia',name:'Lucía',age:10,place:'Valparaíso, Chile',by:'Hazel',wish:['Jigsaw puzzle','TW-2061'],deeds:[[3,'Took a lost wallet back to the bakery'],[2,'Gave half her birthday cake to the school caretaker']]},
+ {id:'oskar',name:'Oskar',age:9,place:'Bergen, Norway',by:'Quince',wish:['Sled','TW-2033'],deeds:[[2,'Fed the garden birds every morning'],[-2,'Hit the postman with a snowball. Twice'],[-3,'Swapped the salt and the sugar before his sister’s party'],[-2,'Hid the TV remote for eleven days']],sorry:[3,'Baked his sister a new cake and cleared the postman’s path']},
+ {id:'elif',name:'Elif',age:6,place:'Istanbul, Türkiye',by:'Hazel',wish:['Storybook','TW-2060'],deeds:[[1,'Watered every plant on the balcony all summer'],[-2,'Put a frog in the bath, then blamed the plumber']],sorry:[3,'Said sorry to the plumber and let the frog go in the park']},
+ {id:'noah',name:'Noah',age:6,place:'Toronto, Canada',by:'Quince',letter:'L-8846',wish:['A real reindeer',null],deeds:[[3,'Made a get-well card for everyone in his class'],[-1,'Ate the roof off the gingerbread house before it was finished']]},
+ {id:'aiyana',name:'Aiyana',age:8,place:'Anchorage, USA',by:'Hazel',wish:['Teddy bear','TW-2041'],deeds:[[3,'Taught her cousin to skate'],[1,'Kept her room tidy for a whole month']],v:'nice'},
+ {id:'bao',name:'Bao',age:9,place:'Hanoi, Vietnam',by:'Quince',wish:['Wooden train set','TW-2031'],deeds:[[2,'Fixed his grandad’s radio with a paper clip'],[-1,'Rang a neighbour’s doorbell and ran away, once']],v:'nice'}];
+const kGood=k=>k.deeds.reduce((a,d)=>a+Math.max(0,d[0]),0),kBad=k=>k.deeds.reduce((a,d)=>a-Math.min(0,d[0]),0),kScore=k=>kGood(k)-kBad(k);
+function lean(k){const s=kScore(k);return s>=1?'nice':s>=-2?'watch':'coal'}
+KIDS.forEach(k=>{k.v=k.v||null;k.asked=null;k.fresh=-1;k.first=lean(k)});
+const LS={f:'all',last:null,v:null,at:0,done:false},FIRST={nice:'suggested nice',watch:'called it close',coal:'suggested coal'},
+  COALPAL=['#15161B','#2E3038','#4A4C58','#8A8F99'],sgn=n=>(n>0?'+':n<0?'−':'')+Math.abs(n),city=k=>k.place.split(',')[0];
+function kst(k){if(k.v)return k.v==='nice'?['Nice list','']:k.v==='coal'?['Coal',' bad']:['Santa decides',' warn'];
+  if(k.asked==='wait')return['Waiting',' plain'];const L=lean(k);return L==='nice'?['Leans nice',' plain']:L==='watch'?['On watch',' warn']:['Leans coal',' bad']}
+const tiltOf=k=>Math.max(-16,Math.min(16,(kBad(k)-kGood(k))*2.4));
+const tug=k=>'<span class="tug" aria-hidden="true"><i class="g" style="flex:'+kGood(k)+'"></i><i class="n" style="flex:'+kBad(k)+'"></i></span>';
+
+/* pixel sprites for the hall */
+const GIFT=["..R..R..","...RR...","BBBRRBBB","BBBRRBBB","RRRRRRRR","BBBRRBBB","BBBRRBBB","BBBRRBBB"],
+  GPAL=[{B:'#31C547',R:'#ED4033'},{B:'#ED4033',R:'#FFCC00'},{B:'#FFCC00',R:'#BA1A1A'},{B:'#F8F3E7',R:'#31C547'},{B:'#1B8F2E',R:'#F8F3E7'}],
+  GIFT_AT=[[0,24],[9,24],[18,24],[27,24],[5,16],[14,16],[23,16],[9,8],[18,8],[14,0]],
+  BUCKET=["......HHHHHHHHHH......",".....H..........H.....","....H............H....","IIIIIIIIIIIIIIIIIIIIII",".MMMMMMMMMMMMMMMMMMMM.",".MLLMMMMMMMMMMMMMMMMM.",".MLMMMMMMMMMMMMMMMMMM.","..MMMMMMMMMMMMMMMMMM..","..MLMMMMMMMMMMMMMMMM..","..MMMMMMMMMMMMMMMMMM..","...MMMMMMMMMMMMMMMM...","...MMMMMMMMMMMMMMMM...","...DDDDDDDDDDDDDDDD..."],
+  BPAL={H:'#8A8F99',I:'#B8BFCC',M:'#4A5060',L:'#6A7282',D:'#2A2E37'},LUMP=[".KK.","KKGK","KKKK"],LPAL={K:'#15161B',G:'#4A4C58'},
+  LUMP_AT=[[3,8],[7,8],[11,8],[15,8],[5,6],[9,6],[13,6],[9,4]],COAL_BASE=1,
+  QUILL='<svg class="quill" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">'+pix([".......WW","......WWG",".....WWG.","....WWG..","...WWG...","..WWG....",".WG......","K........"],{W:'#F8F3E7',G:'#9AA3B5',K:'#2B1D10'})+'</svg>';
+function pileSvg(n,drop){let h='';GIFT_AT.forEach((p,i)=>{h+=i<n?'<g transform="translate('+p[0]+' '+p[1]+')"><g'+(i===drop?' class="drop"':'')+'>'+pix(GIFT,GPAL[(i*2+1)%GPAL.length])+'</g></g>'
+    :'<rect class="ghost" x="'+(p[0]+.5)+'" y="'+(p[1]+.5)+'" width="7" height="7"/>'});
+  return '<svg viewBox="0 0 35 32" shape-rendering="crispEdges" aria-hidden="true">'+h+'</svg>'}
+function bucketSvg(n,drop){let h=pix(BUCKET,BPAL,null,8);LUMP_AT.slice(0,n).forEach((p,i)=>{h+='<g transform="translate('+p[0]+' '+p[1]+')"><g'+(i===drop?' class="drop"':'')+'>'+pix(LUMP,LPAL)+'</g></g>'});
+  return '<svg viewBox="0 0 22 21" shape-rendering="crispEdges" aria-hidden="true">'+h+'</svg>'}
+function scaleSvg(g,n){let L='',R='';
+  for(let i=0;i<Math.min(3,Math.ceil(g/2));i++)L+=pix([".R.","GRG","GRG"],{R:'#ED4033',G:'#31C547'},null,16,3+i*4);
+  for(let i=0;i<Math.min(3,Math.ceil(n/2));i++)R+=pix([".K.","KKK","KKK"],{K:'#15161B'},null,16,48+i*4);
+  return '<rect x="24" y="31" width="16" height="2" fill="#5A3A1C"/><rect x="27" y="29" width="10" height="2" fill="#8F5C2A"/><rect x="31" y="7" width="2" height="22" fill="#8F5C2A"/><rect x="30" y="3" width="4" height="3" fill="#FFCC00"/>'
+    +'<g class="beam"><rect x="9" y="6" width="46" height="2" fill="#DCB27F"/><rect x="8" y="5" width="2" height="4" fill="#FFCC00"/><rect x="54" y="5" width="2" height="4" fill="#FFCC00"/></g>'
+    +'<g class="pan-l"><rect x="9" y="9" width="1" height="10" fill="#9AA3B5"/><rect x="2" y="19" width="15" height="2" fill="#B8BFCC"/><rect x="4" y="21" width="11" height="1" fill="#8A8F99"/>'+L+'</g>'
+    +'<g class="pan-r"><rect x="54" y="9" width="1" height="10" fill="#9AA3B5"/><rect x="47" y="19" width="15" height="2" fill="#B8BFCC"/><rect x="49" y="21" width="11" height="1" fill="#8A8F99"/>'+R+'</g>'
+    +'<rect x="31" y="6" width="2" height="2" fill="#FFCC00"/>'}
+
+/* page */
+function renderList(){
+  const left=KIDS.filter(k=>!k.v).length,close=KIDS.filter(k=>!k.v&&lean(k)!=='nice').length,coal=KIDS.filter(k=>k.v==='coal').length,nice=KIDS.filter(k=>k.v==='nice').length;
+  const tile=(a,b,c)=>'<div class="stage stat"><span>'+a+'</span><b class="num">'+b+'</b><small>'+c+'</small></div>';
+  $('#listTiles').innerHTML=tile('Nice this year',LIST_YEAR.nice+'%','of '+fmtM(LIST_YEAR.names)+' children')+tile('Second checks',left?left+' left':'All done','of '+KIDS.length+' names tonight')
+    +tile('Close calls',close,close?'an apology could tip them':'none left tonight')+tile('Coal tonight',coal+(coal===1?' sack':' sacks'),coal?'each comes with a note from Santa':'coal is the last resort');
+  const recent=Date.now()-LS.at<1600,next=KIDS.find(k=>!k.v&&k.asked!=='wait');
+  $('#listYear').textContent=fmtM(LIST_YEAR.names)+' names this year, '+LIST_YEAR.nice+'% nice';
+  $('#paper').classList.toggle('all',!left);
+  $('#listLines').innerHTML=KIDS.map(k=>{const s=kst(k),st=k.v||(k.asked==='wait'?'wait':'todo');
+    return '<button class="ln'+(k===next?' next':'')+'" data-kid="'+k.id+'" aria-label="'+k.name+', '+k.place+'. '+s[0]+'. Open report."><span class="nm"><b>'+k.name+'</b><small>'+city(k)+'</small></span>'
+      +'<span class="ck on" title="First check: '+k.by+'">'+ic('check')+'</span><span class="ck'+(k.v?' on':'')+'">'+(k.v?ic('check'):'')+(k===next?QUILL:'')+'</span>'
+      +'<span class="stp '+st+(recent&&LS.last===k.id&&k.v?' thud':'')+'">'+({nice:'Nice',coal:'Coal',watch:'Watch',wait:'Wait',todo:'Sign'})[st]+'</span></button>'}).join('');
+  $('#nicePile').innerHTML='<span class="board">Nice</span>'+pileSvg(nice,recent&&LS.v==='nice'?nice-1:-1)+'<span class="plate"><i></i>Nice tonight <b class="num">'+nice+'</b></span>';
+  $('#coalPile').innerHTML='<span class="board">Coal</span>'+bucketSvg(COAL_BASE+coal,recent&&LS.v==='coal'?COAL_BASE+coal-1:-1)+'<span class="plate"><i></i>Coal tonight <b class="num">'+coal+'</b></span>';
+  renderKids();renderListOverview();renderListOrg();
+}
+function renderKids(){
+  $('#listFilters').innerHTML=[['all','All names'],['todo','Needs your check'],['close','Close calls'],['done','Signed']].map(f=>'<button class="chip" aria-pressed="'+(LS.f===f[0])+'" data-nf="'+f[0]+'">'+f[1]+'</button>').join('');
+  const list=KIDS.filter(k=>LS.f==='todo'?!k.v:LS.f==='close'?!k.v&&lean(k)!=='nice':LS.f==='done'?!!k.v:true);
+  $('#kids').innerHTML=list.length?list.map(k=>{const s=kst(k);
+    return '<button class="row k" data-kid="'+k.id+'"><span><b>'+k.name+', '+k.age+'</b><small>'+k.place+'</small></span><span class="c-line">First check by '+k.by+'<small>'+FIRST[k.first]+'</small></span>'
+      +'<span class="c-qty num">'+sgn(kScore(k))+'<small>score</small></span><span class="c-wide">'+tug(k)+'<small class="num" style="margin-top:6px">Good +'+kGood(k)+(kBad(k)?', naughty −'+kBad(k):', nothing naughty')+'</small></span>'
+      +'<span class="tag'+s[1]+'">'+s[0]+'</span><span class="chev">'+ic('chev')+'</span></button>'}).join('')
+    :'<p class="empty">No names here right now.</p>';
+}
+function renderListOverview(){const el=$('#ovList');if(!el)return;
+  const left=KIDS.filter(k=>!k.v).length,c={nice:0,watch:0,coal:0};KIDS.forEach(k=>c[k.v||lean(k)]++);
+  const close=KIDS.filter(k=>!k.v&&lean(k)!=='nice');
+  el.innerHTML=kpi(LIST_YEAR.nice+'%','of '+fmtM(LIST_YEAR.names)+' children are nice this year',left?['warn',left+(left>1?' names need':' name needs')+' your check']:['','All signed tonight'])
+    +'<div class="stack" role="img" aria-label="Tonight’s names: '+c.nice+' nice, '+c.watch+' on watch, '+c.coal+' coal"><i style="flex:'+c.nice+'"></i><i class="s3" style="flex:'+c.watch+'"></i><i class="s4" style="flex:'+c.coal+'"></i></div>'
+    +'<div class="legend"><span><i></i>Nice '+c.nice+'</span><span><i class="s3"></i>On watch '+c.watch+'</span><span><i class="s4"></i>Coal '+c.coal+'</span></div>'
+    +(close.length?'<p class="cap">Close calls waiting for you</p>'+close.slice(0,3).map(k=>{const s=kst(k);return '<button class="linerow" data-kid="'+k.id+'"><span><b style="font-weight:600">'+k.name+', '+k.age+'</b><small>'+k.place+'</small></span>'+tug(k)+'<span class="tag'+s[1]+'">'+s[0]+'</span></button>'}).join('')
+      :'<p class="cap">No close calls left tonight.</p>');
+}
+function renderListOrg(){const el=$('#listOrg');if(!el)return;
+  const left=KIDS.filter(k=>!k.v).length,by=n=>KIDS.filter(k=>k.by===n).length;
+  const node=(cls,ico,name,role,tag)=>'<div class="org-node pxb '+cls+'">'+ico+'<span><b>'+name+'</b><small>'+role+'</small></span>'+(tag||'')+'</div>';
+  el.innerHTML=node('top','<svg class="hatico" viewBox="0 0 12 12" aria-hidden="true"><use href="#hat"/></svg>','Santa','Final say on Christmas Eve')+'<i class="org-v"></i>'
+    +node('',elfHead('#ED4033'),'Hazel','Keeper of the List','<span class="tag plain">'+by('Hazel')+' first checks</span>')+'<i class="org-v"></i>'
+    +'<div class="org-row duo"><div class="org-col">'+node('',elfHead('#31C547'),'Quince','First checks','<span class="tag plain">'+by('Quince')+' names</span>')+'</div>'
+    +'<div class="org-col">'+node('you',elfHead('#FFCC00'),'Lumi (you)','Second checks tonight','<span class="tag'+(left?' warn':'')+'">'+(left?left+' left':'All signed')+'</span>')+'</div></div>';
+}
+
+/* the report drawer */
+function openKid(id,from){const k=KIDS.find(x=>x.id===id);if(!k)return;
+  const s=kst(k),g=kGood(k),n=kBad(k),L=lean(k),t=tiltOf(k),f=from===undefined?0:from,dy=v=>(23*Math.sin(v*Math.PI/180)).toFixed(2)+'px';
+  const note=k.v?'Signed by '+k.by+' and you. Santa can still change it on Christmas Eve.'
+    :k.asked==='wait'?'You asked '+k.name+' for an apology. Replies come back fast in December.'
+    :'First check by '+k.by+': '+({nice:'more good than naughty. Suggests the nice list.',watch:'a close one. An apology could tip it.',coal:'more naughty than good. Suggests coal, unless an apology comes.'})[L];
+  const b=k.wish[1]&&BATCHES.find(x=>x.id===k.wish[1]);
+  let acts='';
+  if(k.v)acts='<button class="btn" data-unsign="'+k.id+'">Remove my signature</button>';
+  else if(k.asked==='wait')acts='<p class="wait">Waiting for '+k.name+'’s reply</p>';
+  else{if(L==='nice')acts+='<button class="btn primary" data-sign="'+k.id+'" data-v="nice">Sign as nice</button>';
+    if(L!=='nice'&&k.sorry&&!k.asked)acts+='<button class="btn primary" data-sorry="'+k.id+'">Ask for an apology</button>';
+    if(L==='watch')acts+='<button class="btn" data-sign="'+k.id+'" data-v="watch">Keep on watch</button>';
+    if(L==='coal')acts+='<button class="btn coalb" data-sign="'+k.id+'" data-v="coal">Sign as coal</button>'}
+  $('#drawer').innerHTML='<header><div><span class="tag'+s[1]+'">'+s[0]+'</span><h2>'+k.name+', '+k.age+'</h2><p class="sub" style="color:var(--frost);margin-top:4px">'+k.place+'</p></div><button class="btn icon" data-close="1" aria-label="Close report">'+ic('x')+'</button></header>'
+    +'<div class="body"><div class="note'+(k.v||L==='nice'?' calm':'')+'">'+note+'</div>'
+    +'<div class="weigh" data-kid-scale="'+k.id+'"><svg class="scale" viewBox="0 0 64 34" shape-rendering="crispEdges" role="img" aria-label="Good '+g+', naughty '+n+'" style="--tilt:'+t+'deg;--from:'+f+'deg;--dy:'+dy(t)+';--dy0:'+dy(f)+'">'+scaleSvg(g,n)+'</svg>'
+    +'<div class="weigh-l"><span class="g">Good <b class="num">+'+g+'</b></span><span class="n">Naughty <b class="num">'+(n?'−'+n:'0')+'</b></span></div></div>'
+    +'<ol class="deeds">'+k.deeds.map((d,i)=>'<li class="'+(d[0]>0?'good':'bad')+(i===k.fresh?' fresh':'')+'"><b class="num">'+sgn(d[0])+'</b><span>'+d[1]+'.</span></li>').join('')+'</ol>'
+    +'<div class="facts"><div><span>First check</span><b>'+k.by+', '+FIRST[k.first]+'</b></div><div><span>Second check</span><b>'+(k.v?'You, '+s[0].toLowerCase():'Waiting for you')+'</b></div><div><span>Wish</span><b>'+k.wish[0]+'</b></div><div><span>Score</span><b class="num">'+sgn(g-n)+'</b></div></div>'
+    +((b||k.letter)?'<div class="kid-links">'+(b?'<button class="btn sm" data-open="'+b.id+'">Open batch '+b.id+'</button>':'')+(k.letter?'<button class="btn sm" data-letter="'+k.letter+'">Read '+k.name+'’s letter</button>':'')+'</div>':'')
+    +'</div><footer>'+acts+'</footer>';
+  document.body.classList.add('open');$('#drawer [data-close]').focus();
+}
+const backSel=id=>{const l=lastFocus;if(!l||!l.dataset||l.dataset.kid!==id)return null;return (l.classList.contains('row')?'.row':l.classList.contains('linerow')?'.linerow':'.ln')+'[data-kid="'+id+'"]'};
+function signKid(id,v){const k=KIDS.find(x=>x.id===id);if(!k||k.v)return;
+  const back=backSel(id);k.v=v;LS.last=id;LS.v=v;LS.at=Date.now();closeBatch();
+  setTimeout(()=>{renderList();
+    const st=$('#listLines [data-kid="'+id+'"] .stp'),r=st&&st.getBoundingClientRect(),vis=r&&r.width&&r.bottom>0&&r.top<innerHeight;
+    let o={x:innerWidth/2,y:innerHeight/2};
+    if(vis)o={x:r.left+r.width/2,y:r.top+r.height/2};else{const e=$(back||'.row[data-kid="'+id+'"]'),q=e&&e.getBoundingClientRect();if(q&&q.width)o={x:q.right-90,y:q.top+q.height/2};FX.flash('.row[data-kid="'+id+'"]')}
+    FX.burst(o.x,o.y,v==='nice'?30:v==='coal'?24:14,v==='nice'?null:v==='coal'?COALPAL:['#FFA015','#FFCC00','#F8F3E7']);FX.sfx('stamp');if(v==='nice')setTimeout(()=>FX.sfx('ok'),160);
+    if(back){const nn=$(back);if(nn)nn.focus({preventScroll:true})}
+    allDone()},170);
+  if(v==='nice'){toast('Signed as nice. '+k.name+' is on the nice list.');feed(k.name+' in '+city(k)+' is on the nice list, signed by '+k.by+' and Lumi','ok')}
+  else if(v==='coal'){toast('Signed as coal. '+k.name+' gets a lump and a note from Santa.');feed('Coal for '+k.name+' in '+city(k)+', with a note from Santa: try again next year','bad')}
+  else{toast(k.name+' stays on watch. Santa decides on Christmas Eve.');feed(k.name+' in '+city(k)+' stays on watch until Christmas Eve','warn')}
+}
+function unsignKid(id){const k=KIDS.find(x=>x.id===id);if(!k||!k.v)return;k.v=null;LS.last=null;LS.done=false;
+  const t=TASKS.find(x=>x.go==='naughty');if(t&&t.done){t.done=false;renderTasks()}
+  renderList();openKid(id,tiltOf(k));toast('Signature removed. '+k.name+' is back in your queue.')}
+function askSorry(id){const k=KIDS.find(x=>x.id===id);if(!k||k.asked||!k.sorry)return;
+  k.asked='wait';renderList();openKid(id,tiltOf(k));toast('Asked '+k.name+' for an apology.');FX.sfx('tick');
+  setTimeout(()=>{const t0=tiltOf(k);k.deeds.push(k.sorry);k.fresh=k.deeds.length-1;k.asked='done';renderList();
+    const open=document.body.classList.contains('open')&&$('#drawer [data-kid-scale="'+id+'"]'),L=lean(k);
+    if(open)openKid(id,t0);
+    toast(k.name+' said sorry. The report now '+(L==='nice'?'leans nice.':'is a close call.'));feed(k.name+' in '+city(k)+' said sorry. The report now '+(L==='nice'?'leans nice':'is a close call'),'gold');FX.sfx('ok');
+    const w=open&&$('#drawer .weigh');if(w){const r=w.getBoundingClientRect();FX.burst(r.left+r.width/2,r.top+30,18,['#FFCC00','#31C547','#F8F3E7'])}
+  },2600)}
+function allDone(){if(LS.done||KIDS.some(k=>!k.v))return;LS.done=true;
+  const t=TASKS.find(x=>x.go==='naughty');if(t&&!t.done){t.done=true;renderTasks()}
+  setTimeout(()=>{const p=$('#paper'),r=p&&p.getBoundingClientRect();if(r&&r.width)FX.burst(r.left+r.width/2,r.top+r.height/2,60);
+    toast('Every name tonight has two signatures. Nice work, Lumi.');feed('Lumi signed every second check on tonight’s list','gold');FX.sfx('ok')},650)}
+
+document.addEventListener('click',e=>{const t=e.target;let x;
+  if((x=t.closest('[data-sign]')))signKid(x.dataset.sign,x.dataset.v);
+  else if((x=t.closest('[data-sorry]')))askSorry(x.dataset.sorry);
+  else if((x=t.closest('[data-unsign]')))unsignKid(x.dataset.unsign);
+  else if((x=t.closest('[data-nf]'))){LS.f=x.dataset.nf;renderKids()}
+  else if((x=t.closest('[data-kid]'))){lastFocus=x;if(!x.closest('#v-naughty'))location.hash='#naughty';openKid(x.dataset.kid);FX.sfx('open')}
+});
+hook('closeBatch',()=>{const l=lastFocus;if(l&&l.dataset&&l.dataset.kid&&!l.isConnected){const n=$('.view.on [data-kid="'+l.dataset.kid+'"]');if(n)n.focus({preventScroll:true})}});
+TASKS.push({id:8,tx:'Sign tonight’s second checks on the naughty list',time:'22:30',done:false,go:'naughty'});
+renderTasks();renderList();
+if(location.hash==='#naughty')route();
