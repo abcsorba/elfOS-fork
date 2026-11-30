@@ -499,7 +499,7 @@ function countUp(){
   const el=$('#boot');
   if(!el||getComputedStyle(el).display==='none'){if(el)el.remove();setTimeout(countUp,250);return}
   try{sessionStorage.setItem('elfos-boot','1')}catch(e){}
-  const L=[['ElfOS 26.12, North Pole operations',''],['Toyworks','4 lines'],['Mailroom','1.91 bn letters'],['Stables','11 reindeer'],['Sleigh link','Live']];
+  const L=[['ElfOS 26.12, North Pole operations',''],['Logon','S4C, client 800'],['Toyworks','4 lines'],['Mailroom','1.91 bn letters'],['Stables','11 reindeer'],['Sleigh link','Live']];
   const log=$('#bootLog'),bar=$('#bootBar');let i=0,over=false;
   const tm=setInterval(()=>{if(i>=L.length){clearInterval(tm);return}const l=L[i++],d=document.createElement('div');
     d.innerHTML='<span>&gt; '+l[0]+'</span>'+(l[1]?'<i></i><b'+(l[1]==='Live'?' class="lv"':'')+'>'+l[1]+'</b>':'');log.appendChild(d);bar.style.width=(i/L.length*100)+'%'},250);
@@ -543,11 +543,12 @@ const CMD=(function(){
   const tagH=(t,c)=>'<span class="tag'+c+'">'+t+'</span>';
   const via=(h,f)=>()=>{lastFocus=$('#cmdBtn');if(location.hash!=='#'+h)location.hash='#'+h;f()};
   function all(){const R=[];
-    [['dashboard','Dashboard','home'],['toyworks','Toyworks','toy'],['workshop','Workshop','work'],['mailroom','Mailroom','mail'],['naughty','Naughty list','list'],['stables','Stables','shoe'],['brand','Brand','swatch']].forEach(v=>R.push({g:'Go to',label:v[1],icon:v[2],kw:'screen page open',run:()=>{location.hash='#'+v[0]}}));
+    [['dashboard','Dashboard','home'],['toyworks','Toyworks','toy'],['workshop','Workshop','work'],['mailroom','Mailroom','mail'],['naughty','Naughty list','list'],['stables','Stables','shoe'],['brand','Brand','swatch'],['about','About us','about']].forEach(v=>R.push({g:'Go to',label:v[1],icon:v[2],kw:'screen page open',run:()=>{location.hash='#'+v[0]}}));
     BATCHES.forEach(b=>R.push({g:'Batches',label:b.toy,meta:b.id+', '+STAGES[b.stage]+', Line '+b.line+' '+lineName(b.line),tag:b.stage===5?tagH('Done',' plain'):tagH(ST[b.status][0],ST[b.status][1]),icon:'toy',kw:b.to+' '+b.due+' batch',need:b.status!=='ok'&&b.stage<5,run:via('toyworks',()=>openBatch(b.id))}));
     LETTERS.forEach(l=>R.push({g:'Letters',label:l.from+', '+l.age,meta:l.wishes.map(w=>w[0]).join(' and ')+', '+l.place,tag:tagH(MST[l.status][0],MST[l.status][1]),icon:'mail',kw:l.id+' letter wish',need:l.status==='review',run:via('mailroom',()=>openLetter(l.id))}));
     DEER.forEach(d=>{const s=dstat(d);R.push({g:'Reindeer',label:d.name,meta:d.slot+', fitness '+d.fit+'%',tag:tagH(s[0],s[1]),icon:'shoe',kw:'reindeer',need:d.fly&&d.fit<80,run:via('stables',()=>openDeer(d.id))})});
     KIDS.forEach(k=>{const s=kst(k);R.push({g:'Names',label:k.name+', '+k.age,meta:k.place+', naughty list',tag:tagH(s[0],s[1]),icon:'list',kw:'naughty nice list child report coal apology',need:!k.v&&!k.asked&&lean(k)==='coal',run:via('naughty',()=>openKid(k.id))})});
+    R.push({g:'Go to',label:'Server room',meta:'About us, where the Basis team works',icon:'about',kw:'sap basis server servers maintenance transport',hidden:true,run:()=>runT('SM50')});
     R.push({g:'Actions',label:T.paused?'Resume the Santa tracker':'Pause the Santa tracker',icon:T.paused?'play':'pause',kw:'map tracker santa',run:()=>$('#pause').click()});
     R.push({g:'Actions',label:FX.snow?'Turn snow off':'Turn snow on',icon:'snow',kw:'weather effects',run:()=>FX.setSnow(!FX.snow)});
     R.push({g:'Actions',label:FX.sound?'Turn sound off':'Turn sound on',icon:FX.sound?'mute':'sound',kw:'audio music',run:()=>FX.setSound(!FX.sound)});
@@ -555,8 +556,9 @@ const CMD=(function(){
     return R}
   function render(){
     const q=inp.value.trim().toLowerCase(),R=all();let res;
-    if(!q)res=R.filter(r=>r.need).map(r=>Object.assign({},r,{g:'Needs you now'})).concat(R.filter(r=>r.g==='Go to'||r.g==='Actions'));
+    if(!q)res=R.filter(r=>r.need).map(r=>Object.assign({},r,{g:'Needs you now'})).concat(R.filter(r=>(r.g==='Go to'||r.g==='Actions')&&!r.hidden));
     else{const toks=q.split(/\s+/);res=R.filter(r=>{const L=r.label.toLowerCase(),hay=L+' '+(r.meta||'').toLowerCase()+' '+r.kw.toLowerCase()+' '+r.g.toLowerCase();if(!toks.every(t=>hay.includes(t)))return false;r.s=L.startsWith(q)?3:L.includes(q)?2:1;return true})}
+    {const tc=q.replace(/^\/[no]/,'').replace(/\s+/g,'').toUpperCase();if(q&&TCODES[tc]){const v=TCODES[tc];res=[{g:'Go to',label:'Run transaction '+tc,meta:VIEWS[v]+(v==='about'&&!/^Z/.test(tc)?', server room':''),icon:'bolt',kw:'',run:()=>runT(tc)}]}}
     res.sort((a,b)=>ORDER.indexOf(a.g)-ORDER.indexOf(b.g)||(b.s||0)-(a.s||0));
     items=res.slice(0,30);sel=Math.min(sel,Math.max(0,items.length-1));let h='',g='';
     items.forEach((r,i)=>{if(r.g!==g){g=r.g;h+='<div class="cmdk-g" role="presentation">'+g+'</div>'}
@@ -898,3 +900,81 @@ hook('closeBatch',()=>{const l=lastFocus;if(l&&l.dataset&&l.dataset.kid&&!l.isCo
 TASKS.push({id:8,tx:'Sign tonight’s second checks on the naughty list',time:'22:30',done:false,go:'naughty'});
 renderTasks();renderList();
 if(location.hash==='#naughty')route();
+
+/* ---------- About us: the team, the server room, and a status bar that gives away what it all runs on ---------- */
+VIEWS.about='About us';
+const TCODES={ZSANTA:'dashboard',ZTOYS:'toyworks',ZFLOOR:'workshop',ZMAIL:'mailroom',ZLIST:'naughty',ZDEER:'stables',ZBRAND:'brand',ZABOUT:'about',SM50:'about',SM51:'about',SM66:'about',SM37:'about',STMS:'about',ST22:'about',SM21:'about'},
+  TX_OF={dashboard:'ZSANTA',toyworks:'ZTOYS',workshop:'ZFLOOR',mailroom:'ZMAIL',naughty:'ZLIST',stables:'ZDEER',brand:'ZBRAND',about:'ZABOUT'};
+const MATES=[
+ {id:'akos',name:'Akos',hat:'#ED4033',coat:'#1B8F2E',ink:'#F8F3E7',acc:'glasses',role:'Basis elf. Carries every transport from DEV to PRD by hand.',line:'Transport released. Nobody touch PRD.'},
+ {id:'dani',name:'Dani',hat:'#31C547',coat:'#BA1A1A',ink:'#0C0F1A',acc:'headset',role:'Cable elf. Keeps the racks tidy and every light green.',line:'Green lights only. That’s the rule.'},
+ {id:'rajmi',name:'Rajmi',hat:'#FFCC00',coat:'#DCD5C4',ink:'#0C0F1A',acc:'scarf',role:'Bug hunter. Chases bugs until the short dumps hit zero.',line:'It worked on my sleigh!'}];
+const MATE_BASE=["............PP..","..........HHPP..","........HHHH....",".......HHHHH....","......HHHHHH....",".....HHHHHHH....","....HHHHHHHHH...","...WWWWWWWWWWW..","....FFFFFFFFF...","..EEFKFFFFFKFEE.","...EFFFFFFFFFE..","....FNFFFFFNF...","....FFFMMMFFF...",".....FFFFFFF....","....CCCCCCCCC...","...GGGGGGGGGGG..","..AGGGGGGGGGGGA.","..AGGYYYBYYYGGA.","...GGGGGGGGGGG..","...DDDD...DDDD.."],
+  MATE_ACC={glasses:[[4,8,'O'],[5,8,'O'],[6,8,'O'],[10,8,'O'],[11,8,'O'],[12,8,'O'],[4,9,'L'],[6,9,'L'],[7,9,'O'],[8,9,'O'],[9,9,'O'],[10,9,'L'],[12,9,'L']],
+    headset:[[2,9,'S'],[3,9,'S'],[2,10,'S'],[3,10,'S'],[13,9,'S'],[14,9,'S'],[13,10,'S'],[14,10,'S'],[12,11,'S'],[11,12,'R']],
+    scarf:[[4,14,'R'],[5,14,'Q'],[6,14,'R'],[7,14,'Q'],[8,14,'R'],[9,14,'Q'],[10,14,'R'],[11,14,'Q'],[12,14,'R'],[12,15,'Q'],[12,16,'R'],[12,17,'Q'],[13,17,'R']]};
+function portrait(m){const r=MATE_BASE.map(s=>s.split(''));MATE_ACC[m.acc].forEach(p=>{r[p[1]][p[0]]=p[2]});
+  const pal={P:'#F8F3E7',H:m.hat,W:'#F8F3E7',F:'#DCB27F',E:'#C99A66',K:'#0C0F1A',N:'#F2A7B0',M:'#8A2A1A',C:'#FFCC00',G:m.coat,A:'#DCB27F',Y:'#3B2513',B:'#FFCC00',D:'#664019',O:'#0C0F1A',L:'#9AD7FF',S:'#3A3F4A',R:'#ED4033',Q:'#F8F3E7'};
+  return '<svg class="mate-svg" viewBox="0 0 16 20" shape-rendering="crispEdges" aria-hidden="true">'+pix(r.map(a=>a.join('')),pal,{K:'pe'})+'</svg>'}
+const BUG_S='<svg viewBox="0 0 6 6" shape-rendering="crispEdges" aria-hidden="true">'+pix([".K..K.","..KK..",".RRRR.","RKRRKR","RRRRRR",".K..K."],{K:'#15161B',R:'#ED4033'})+'</svg>',
+  NET_S='<svg class="bugnet" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true">'+pix(["...WWW.","..W...W","..W...W","...WWW.","..K....",".K.....","K......"],{W:'#F8F3E7',K:'#8F5C2A'})+'</svg>',
+  BOX_S='<svg class="cr-s" viewBox="0 0 10 8" shape-rendering="crispEdges" aria-hidden="true">'+pix(CRATE,{B:'#8F5C2A',P:'#DCB27F',R:'#FFCC00'})+'</svg>',
+  RACKS=[['DEV','dev',17],['QAS','qas',27.5],['PRD','prd',38],['PRD','prd',48.5],['DB','db',59],['ARC','arc',69.5]];
+const TRS=[{id:'S4CK900417',tx:'Naughty list: apology button',at:1},{id:'S4CK900418',tx:'Sleigh route: avoid snowballs over Bergen',at:0},{id:'S4CK900409',tx:'Readiness bar: candy stripes',at:2},{id:'S4CK900415',tx:'Stables: feed plan for the reserve reindeer',at:2}],
+  JOBS=[{n:'Z_NICE_LIST_RECALC',st:'Finished',t:'23:59',d:'took 42 s'},{n:'Z_SLEIGH_ROUTE_OPT',st:'Active',t:'14:00',d:'running'},{n:'Z_WISH_TO_BATCH_MRP',st:'Finished',t:'06:00',d:'took 3 min 10 s'},{n:'Z_REINDEER_FEED_PLAN',st:'Released',t:'18:00',d:'waiting for its start time'},{n:'Z_COCOA_REORDER',st:'Canceled',t:'02:00',d:'Out of marshmallows'}],
+  JST={Finished:'',Active:' warn live',Released:' plain',Canceled:' bad'},SYS={wp:48,bugs:0};
+
+function renderAbout(){
+  $('#team').innerHTML=MATES.map(m=>'<article class="card mate" id="mate-'+m.id+'"><div class="mate-pic">'+portrait(m)+'<span class="say" aria-live="polite"></span></div><div class="mate-tx"><h2>'+m.name+'</h2><p>'+m.role+'</p><button class="btn sm" data-hi="'+m.id+'">Say hi to '+m.name+'</button></div></article>').join('');
+  const tile=(a,b,c,id)=>'<div class="stage stat"><span>'+a+'</span><b class="num"'+(id?' id="'+id+'"':'')+'>'+b+'</b><small>'+c+'</small></div>';
+  $('#sysTiles').innerHTML=tile('System','S4C 800','production client, North Pole')+tile('Work processes',SYS.wp+' of 64','busy right now','wpNum')+tile('Uptime','364 days','restart planned for Boxing Day')+tile('Bugs caught',SYS.bugs,'today. Short dumps: 0','bugNum');
+  let h='<div class="tray" aria-hidden="true"></div><div class="win" aria-hidden="true"></div><span class="win-l" aria-hidden="true">Free cooling</span>';
+  RACKS.forEach((r,i)=>{h+='<div class="rack '+r[1]+'" style="left:'+r[2]+'%;--d:-'+(i*.37).toFixed(2)+'s" aria-hidden="true"><span class="rk-l">'+r[0]+'</span><i class="led a"></i><i class="led b"></i><i class="led c"></i>'+(i===2?'<span class="brass">Runs on SAP</span>':'')+'</div>'});
+  h+='<div class="ladder" aria-hidden="true"></div><div class="desk" aria-hidden="true"><div class="crt"><i></i></div><span class="mug"></span></div>';
+  h+=MATES.map(m=>'<button class="mover '+m.id+'" data-mover="'+m.id+'" aria-label="'+m.name+'. Say hi"><span class="nt" style="background:'+m.hat+';color:'+m.ink+'">'+m.name+'</span><span class="say"></span><span class="fl">'+elfSvg(m.hat,m.id==='dani'?'#B8BFCC':null,0)+(m.id==='akos'?BOX_S:'')+(m.id==='rajmi'?NET_S:'')+'</span></button>').join('');
+  h+='<button class="bug" aria-label="A bug is loose. Catch it"><span class="bfl">'+BUG_S+'</span></button><div class="rfloor" aria-hidden="true"></div>';
+  $('#room').innerHTML=h;renderOps();
+}
+function renderOps(){
+  $('#transports').innerHTML=TRS.map(t=>{const st=['DEV','QAS','PRD'];
+    return '<div class="tp"><div class="tp-h"><b>'+t.id+'</b><span>'+t.tx+'</span></div>'
+      +(t.busy?'<span class="tag warn">Moving</span>':t.at===2?'<span class="tag">In PRD</span>':'<button class="btn sm" data-tp="'+t.id+'">'+(t.at===0?'Release to QAS':'Import into PRD')+'</button>')
+      +'<div class="path" aria-label="Now in '+st[t.at]+'">'+st.map((s,i)=>(i?'<b></b>':'')+'<i class="'+(i<=t.at?'on':t.busy&&i===t.at+1?'go':'')+'">'+s+'</i>').join('')+'</div></div>'}).join('');
+  $('#jobs').innerHTML=JOBS.map(j=>'<div class="job"><code>'+j.n+'</code><span class="tag'+JST[j.st]+'">'+j.st+'</span><small><span class="num">'+j.t+'</span>, '+j.d+'</small>'+(j.st==='Canceled'?'<button class="btn sm" data-job="'+j.n+'">Reschedule</button>':'')+'</div>').join('');
+}
+function sayHi(id){const m=MATES.find(x=>x.id===id);if(!m)return;
+  document.querySelectorAll('#mate-'+id+' .say,.mover.'+id+' .say').forEach(s=>{s.textContent=m.line;s.classList.add('on');clearTimeout(s._t);s._t=setTimeout(()=>s.classList.remove('on'),2800)});
+  const p=$('#mate-'+id+' .mate-pic');if(p){p.classList.remove('hop');void p.offsetWidth;p.classList.add('hop')}FX.sfx('tick')}
+function catchBug(b){const room=$('#room');if(!room||room.classList.contains('caught'))return;
+  const r=b.getBoundingClientRect();FX.burst(r.left+r.width/2,r.top+r.height/2,22,['#ED4033','#15161B','#FFCC00','#F8F3E7']);FX.sfx('ok');
+  room.classList.add('caught');SYS.bugs++;const n=$('#bugNum');if(n)n.textContent=SYS.bugs;
+  toast('Rajmi caught a bug. Short dumps today: still 0.');
+  setTimeout(()=>room.classList.remove('caught'),6000)}
+function moveTp(id){const t=TRS.find(x=>x.id===id);if(!t||t.busy||t.at>=2)return;t.busy=true;renderOps();
+  const to=t.at===0?'QAS':'PRD',ak=$('.mover.akos .say');if(ak){ak.textContent='Carrying '+id+' to '+to+'.';ak.classList.add('on');clearTimeout(ak._t);ak._t=setTimeout(()=>ak.classList.remove('on'),2200)}
+  FX.sfx('tick');
+  setTimeout(()=>{t.busy=false;t.at++;renderOps();
+    const rk=document.querySelectorAll('.rack.'+to.toLowerCase());rk.forEach(k=>{k.classList.remove('pulse');void k.offsetWidth;k.classList.add('pulse')});
+    const k=rk[0],r=k&&k.getBoundingClientRect();if(r&&r.width)FX.burst(r.left+r.width/2,r.top+20,18,['#31C547','#FFCC00','#F8F3E7']);
+    FX.sfx('ok');toast('Transport '+id+(to==='QAS'?' released to QAS.':' imported into PRD.'));feed('Akos moved transport '+id+' to '+to,'ok')},1600)}
+function reschedule(n){const j=JOBS.find(x=>x.n===n);if(!j||j.st!=='Canceled')return;
+  j.st='Released';j.d='starts in a moment';renderOps();toast('Job '+n+' rescheduled.');
+  setTimeout(()=>{j.st='Active';j.d='running';renderOps()},900);
+  setTimeout(()=>{j.st='Finished';j.d='took 2 min 4 s';renderOps();FX.sfx('ok');toast('Job '+n+' finished. Cocoa is on its way.')},3300)}
+function runT(tc){const v=TCODES[tc];if(!v)return;const same=location.hash==='#'+v||(v==='dashboard'&&!location.hash);
+  if(!same)location.hash='#'+v;
+  setTimeout(()=>{const s=$('#sbTx');if(s)s.textContent=tc;if(v==='about'&&!/^Z/.test(tc)){const r=$('#roomCard');if(r)r.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})}},same?60:560)}
+function syncTx(){const h=location.hash.slice(1),v=VIEWS[h]?h:'dashboard',s=$('#sbTx');if(s)s.textContent=TX_OF[v]||'ZSANTA'}
+
+document.addEventListener('click',e=>{const t=e.target;let x;
+  if((x=t.closest('[data-hi]'))||(x=t.closest('[data-mover]')))sayHi(x.dataset.hi||x.dataset.mover);
+  else if((x=t.closest('.room .bug')))catchBug(x);
+  else if((x=t.closest('[data-tp]')))moveTp(x.dataset.tp);
+  else if((x=t.closest('[data-job]')))reschedule(x.dataset.job);
+  else if(t.closest('#sbSys'))runT('SM50');
+});
+hook('toast',function(msg){const m=$('#sbMsg'),b=$('#sbar .sb-msg');if(!m)return;m.textContent=msg;b.classList.remove('new');void b.offsetWidth;b.classList.add('new')});
+hook('route',syncTx);
+setInterval(()=>{SYS.wp=Math.max(36,Math.min(60,SYS.wp+Math.round((Math.random()-.5)*8)));const b=$('#wpNum');if(b)b.textContent=SYS.wp+' of 64'},2500);
+renderAbout();syncTx();
+if(location.hash==='#about')route();
