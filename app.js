@@ -132,7 +132,7 @@ function paintClock(){
   const n=new Date();let t=new Date(n.getFullYear(),11,24,18);if(n-t>36*36e5)t=new Date(n.getFullYear()+1,11,24,18);
   const ms=Math.max(0,t-n),d=Math.floor(ms/864e5),p=v=>String(v).padStart(2,'0');
   $('#days').textContent=ms?d+(d===1?' day':' days'):'Liftoff';
-  $('#hms').textContent=p(Math.floor(ms/36e5)%24)+' h '+p(Math.floor(ms/6e4)%60)+' min '+p(Math.floor(ms/1e3)%60)+' s';
+  $('#hms').innerHTML='<i>'+p(Math.floor(ms/36e5)%24)+'</i>h<i>'+p(Math.floor(ms/6e4)%60)+'</i>min<i>'+p(Math.floor(ms/1e3)%60)+'</i>s';
   $('#clock').textContent=p(n.getHours())+':'+p(n.getMinutes());
 }
 
@@ -303,3 +303,44 @@ function renderOverview(){
     +'<div class="facts" style="margin-top:14px"><div><span>Flown this week</span><b class="num">'+fly.reduce((a,d)=>a+d.hours,0)+' hours</b></div><div><span>Evening feed</span><b class="num">'+DEER.filter(d=>d.fed).length+' of '+DEER.length+' fed</b></div></div>';
 }
 renderMail();renderStables();renderOverview();
+
+/* ---------- decoration only: dithered pixel aurora, stars and snow behind the page ---------- */
+(function(){
+  const cv=$('#sky');if(!cv||!cv.getContext)return;
+  const ctx=cv.getContext('2d'),PX=4,BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+  const col=(r,g,b,a)=>(a<<24|b<<16|g<<8|r)>>>0;
+  const SHADE=[0,col(18,64,27,200),col(27,143,46,205),col(49,197,71,215)],STAR=col(248,243,231,200),SNOW=col(248,243,231,150);
+  let W,H,img,buf,stars,flakes,t=2,last=0;
+  function size(){
+    W=Math.ceil(innerWidth/PX);H=Math.ceil(innerHeight/PX);cv.width=W;cv.height=H;
+    img=ctx.createImageData(W,H);buf=new Uint32Array(img.data.buffer);
+    stars=Array.from({length:Math.round(W*H/1700)},()=>({x:Math.random()*W|0,y:Math.random()*H*.3|0,p:Math.random()*6.28,s:.3+Math.random()}));
+    flakes=Array.from({length:Math.round(W/9)},()=>({x:Math.random()*W,y:Math.random()*H,v:.2+Math.random()*.4,p:Math.random()*6.28}));
+  }
+  function draw(){
+    buf.fill(0);
+    // two ribbons with a wavy lower edge; light fades upward and is dithered into three greens
+    const hA=Math.round(H*.45),soft=H*.014,r1=H*.17,r2=H*.11;
+    for(let x=0;x<W;x++){
+      const u=x/W,env=.3+.7*Math.min(1,Math.max(0,(u-.22)/.4));
+      const e1=H*(.2+.05*Math.sin(x*.03+t*.2)+.04*Math.sin(x*.011-t*.11)),e2=H*(.1+.04*Math.sin(x*.022-t*.15+2)+.025*Math.sin(x*.05+t*.09));
+      const a1=env*(.6+.4*Math.sin(x*.014+t*.13))*(.86+.14*Math.sin(x*.42+t*.9)),a2=env*.6*(.6+.4*Math.sin(x*.019-t*.1+1))*(.86+.14*Math.sin(x*.37-t*.7));
+      for(let y=0;y<hA;y++){
+        let i=0,d=e1-y,k=d>=0?1-d/r1:1+d/soft;if(k>0)i=(d>=0?k*k:k)*a1;
+        d=e2-y;k=d>=0?1-d/r2:1+d/soft;if(k>0)i=Math.max(i,(d>=0?k*k:k)*a2);
+        if(i<=0)continue;
+        const s=Math.min(3,Math.floor(i*3.2+(BAYER[(y&3)<<2|x&3]+.5)/16));
+        if(s)buf[y*W+x]=SHADE[s];
+      }
+    }
+    for(const s of stars)if(Math.sin(t*s.s+s.p)>-.5&&!buf[s.y*W+s.x])buf[s.y*W+s.x]=STAR;
+    for(const f of flakes){f.y+=f.v;f.x+=Math.sin(t*.8+f.p)*.18;if(f.y>=H){f.y=0;f.x=Math.random()*W}const fx=(f.x%W+W)%W|0;buf[(f.y|0)*W+fx]=SNOW}
+    ctx.putImageData(img,0,0);
+  }
+  size();draw();
+  let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{size();draw()},150)});
+  if(reduce)return;
+  (function loop(now){if(!document.hidden&&now-last>95){last=now;t+=.1;draw()}requestAnimationFrame(loop)})(0);
+})();
+/* small bounce on the readiness number whenever it changes */
+(function(){const pb=$('#pctBig');if(!pb||!window.MutationObserver)return;new MutationObserver(()=>{pb.classList.remove('bump');void pb.offsetWidth;pb.classList.add('bump')}).observe(pb,{childList:true})})();
