@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ElfOS — North Pole Operating System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>" />
+</head>
+<body>
+  <!-- animated snow -->
+  <div class="snow" id="snow"></div>
+
+  <div class="app">
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <span class="brand-hat">🎄</span>
+        </div>
+        <div class="brand-text">
+          <h1>Elf<span>OS</span></h1>
+          <p>North Pole System</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-ico">🏠</span> Dashboard
+        </button>
+        <button class="nav-item" data-view="production">
+          <span class="nav-ico">🏭</span> Toy Production
+        </button>
+        <button class="nav-item" data-view="logistics">
+          <span class="nav-ico">🛷</span> Sleigh Logistics
+        </button>
+        <button class="nav-item disabled" title="Coming soon">
+          <span class="nav-ico">📜</span> Nice List
+        </button>
+        <button class="nav-item disabled" title="Coming soon">
+          <span class="nav-ico">⚙️</span> Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="elf-card">
+          <span class="elf-avatar">🧝</span>
+          <div>
+            <strong>Pepper Minstix</strong>
+            <small>Master Toymaker</small>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===== Main ===== -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="view-title">Dashboard</h2>
+          <p id="view-sub" class="muted">Welcome back, Pepper — here's the workshop today.</p>
+        </div>
+        <div class="topbar-right">
+          <div class="countdown" id="countdown" title="Countdown to Christmas">
+            <span class="cd-ico">🎁</span>
+            <div>
+              <strong id="cd-value">—</strong>
+              <small>until Christmas</small>
+            </div>
+          </div>
+          <div class="search-wrap">
+            <input id="global-search" type="text" placeholder="Search toys, orders…" />
+          </div>
+        </div>
+      </header>
+
+      <!-- ===== DASHBOARD VIEW ===== -->
+      <section class="view" id="view-dashboard">
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>🏭 Workshop Status</h3>
+              <span class="pill pill-live">live</span>
+            </div>
+            <div id="workshop-list" class="workshop-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>🔔 Activity Feed</h3></div>
+            <ul id="activity-feed" class="activity"></ul>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>👷 Elves On Shift</h3>
+            <span class="muted" id="shift-count"></span>
+          </div>
+          <div id="elf-grid" class="elf-grid"></div>
+        </div>
+      </section>
+
+      <!-- ===== PRODUCTION VIEW ===== -->
+      <section class="view hidden" id="view-production">
+        <div class="prod-stats" id="prod-stats"></div>
+
+        <div class="panel">
+          <div class="panel-head toolbar">
+            <h3>Production Orders</h3>
+            <div class="filters">
+              <input id="prod-search" type="text" placeholder="🔍 Filter by toy or ID…" />
+              <select id="prod-filter">
+                <option value="all">All priorities</option>
+                <option value="High">High priority</option>
+                <option value="Medium">Medium priority</option>
+                <option value="Low">Low priority</option>
+              </select>
+            </div>
+          </div>
+          <div class="order-table-head">
+            <span>Toy</span><span>Order</span><span>Priority</span>
+            <span>Stage</span><span>Progress</span><span>Action</span>
+          </div>
+          <div id="order-list" class="order-list"></div>
+        </div>
+      </section>
+
+      <!-- ===== LOGISTICS VIEW ===== -->
+      <section class="view hidden" id="view-logistics">
+        <div class="log-stats" id="log-stats"></div>
+
+        <div class="log-grid">
+          <div class="panel map-panel">
+            <div class="panel-head">
+              <h3>🗺️ Global Delivery Map</h3>
+              <span class="pill pill-live">live tracking</span>
+            </div>
+            <div class="map-stage" id="map-stage">
+              <svg id="map-svg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+            <div class="map-legend">
+              <span><i class="lg-dot lg-pole"></i> North Pole HQ</span>
+              <span><i class="lg-dot lg-active"></i> Delivering</span>
+              <span><i class="lg-dot lg-enroute"></i> En route</span>
+              <span><i class="lg-dot lg-done"></i> Delivered</span>
+            </div>
+          </div>
+
+          <div class="panel route-panel">
+            <div class="panel-head"><h3>🛷 Active Routes</h3></div>
+            <div id="route-list" class="route-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- toast -->
+  <div id="toast" class="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
