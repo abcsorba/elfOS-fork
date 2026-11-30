@@ -151,7 +151,7 @@ function openBatch(id){
   document.body.classList.add('open');$('#drawer [data-close]').focus();
 }
 function closeBatch(){document.body.classList.remove('open');if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
-function repaint(){paintReady();renderToy();renderTasks();renderLines()}
+function repaint(){paintReady();renderToy();renderTasks();renderLines();renderOverview()}
 function moveBatch(id){
   const b=BATCHES.find(x=>x.id===id),from=b.stage,before=readiness();
   b.stage++;if(MILE_AT[from])G[MILE_AT[from]]+=b.qty;
@@ -194,7 +194,7 @@ document.addEventListener('click',e=>{
   else if(q('[data-clearm]')){MF.status=null;renderMail()}
   else if((x=q('[data-approve]')))decideLetter(x.dataset.approve,'approved');
   else if((x=q('[data-santa]')))decideLetter(x.dataset.santa,'santa');
-  else if((x=q('[data-deer]'))){lastFocus=x;openDeer(x.dataset.deer)}
+  else if((x=q('[data-deer]'))){lastFocus=x;if(!x.classList.contains('row'))location.hash='#stables';openDeer(x.dataset.deer)}
   else if((x=q('[data-sf]'))){SF.who=x.dataset.sf;renderStables()}
   else if((x=q('[data-swap]')))swapDeer(x.dataset.swap);
   else if((x=q('[data-feed]')))feedDeer(x.dataset.feed);
@@ -236,7 +236,7 @@ function openLetter(id){
 function decideLetter(id,status){
   const l=LETTERS.find(x=>x.id===id);l.status=status;
   if(!LETTERS.some(x=>x.status==='review'))TASKS.forEach(t=>{if(t.fix==='mail')t.done=true});
-  renderMail();renderTasks();openLetter(id);
+  renderMail();renderTasks();renderOverview();openLetter(id);
   toast(status==='santa'?'Passed to Santa. He answers these himself.':'Sent to Toyworks. '+l.from+'’s wish is matched to batch '+l.wishes[0][1]+'.');
 }
 
@@ -276,7 +276,29 @@ function swapDeer(id){
   r.slot=d.slot;r.fly=true;d.fly=false;d.resting=true;d.slot='Resting until tomorrow';d.rest=0;
   d.note=d.name+' is off tonight’s run. '+r.name+' took the place in the harness.';
   if(id==='comet')TASKS.forEach(t=>{if(t.fix==='rest')t.done=true});
-  renderStables();renderTasks();openDeer(id);toast(r.name+' flies tonight. '+d.name+' is resting.');
+  renderStables();renderTasks();renderOverview();openDeer(id);toast(r.name+' flies tonight. '+d.name+' is resting.');
 }
-function feedDeer(id){const d=DEER.find(x=>x.id===id);d.fed=true;renderStables();openDeer(id);toast('Evening feed logged for '+d.name+'.')}
-renderMail();renderStables();
+function feedDeer(id){const d=DEER.find(x=>x.id===id);d.fed=true;renderStables();renderOverview();openDeer(id);toast('Evening feed logged for '+d.name+'.')}
+
+/* ---------- dashboard overview: one card per workshop ---------- */
+const MAIL={total:1912,matched:1741,santa:38}; // letters this season, in millions
+const WISHES=[['Wooden train sets','TW-2031',14],['Plush polar bears','TW-2040',12],['Toy robots','TW-2052',11]];
+const kpi=(n,cap,tag)=>'<div class="kpi"><div><b class="num">'+n+'</b><span>'+cap+'</span></div><span class="tag'+(tag[0]?' '+tag[0]:'')+'">'+tag[1]+'</span></div>';
+function renderOverview(){
+  const behind=BATCHES.filter(b=>b.status==='bad').length,risk=BATCHES.filter(b=>b.status==='warn').length;
+  $('#ovToy').innerHTML=kpi(LINES.reduce((a,l)=>a+l.rate,0).toLocaleString('en'),'toys an hour across four lines',behind?['bad',behind+(behind>1?' batches':' batch')+' behind']:risk?['warn',risk+' at risk']:['','All on pace']);
+  const wait=MAIL.total-MAIL.matched-MAIL.santa,pc=v=>(v/MAIL.total*100).toFixed(0)+'%',rev=LETTERS.filter(l=>l.status==='review').length,nw=LETTERS.filter(l=>l.status==='new').length;
+  $('#ovMail').innerHTML=kpi(pc(MAIL.matched+MAIL.santa),'of '+fmtM(MAIL.total)+' letters answered',rev?['warn',rev+' need a decision']:nw?['plain',nw+' new for you']:['','Your queue is clear'])
+    +'<div class="stack" role="img" aria-label="Letters by status"><i style="flex:'+MAIL.matched+'"></i><i class="s2" style="flex:'+MAIL.santa+'"></i><i class="s3" style="flex:'+wait+'"></i></div>'
+    +'<div class="legend"><span><i></i>Matched to a toy '+pc(MAIL.matched)+'</span><span><i class="s2"></i>With Santa '+pc(MAIL.santa)+'</span><span><i class="s3"></i>Waiting '+pc(wait)+'</span></div>'
+    +'<p class="cap">Most wished for this week, and how its batch is doing</p>'
+    +WISHES.map(w=>{const b=BATCHES.find(x=>x.id===w[1]);return '<button class="linerow" data-open="'+w[1]+'"><span><b style="font-weight:600">'+w[0]+'</b><small class="num">'+w[2]+'% of wishes</small></span><span class="fit"><i style="width:'+w[2]/WISHES[0][2]*100+'%"></i></span>'+(b.stage===5?'<span class="tag plain">Done</span>':'<span class="tag'+ST[b.status][1]+'">'+ST[b.status][0]+'</span>')+'</button>'}).join('');
+  const fly=DEER.filter(d=>d.fly).sort((a,b)=>SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)),bench=DEER.filter(d=>!d.fly);
+  const avg=fly.reduce((a,d)=>a+d.fit,0)/fly.length,worst=fly.slice().sort((a,b)=>a.fit-b.fit)[0];
+  const pairs=['Lead','Second','Third','Wheel'].map((n,i)=>'<div class="pair">'+[fly[i*2],fly[i*2+1]].map(d=>'<button class="pip'+dstat(d)[1]+'" data-deer="'+d.id+'" aria-label="'+d.name+', fitness '+d.fit+'%">'+d.name+'</button>').join('')+'<small>'+n+'</small></div>').join('');
+  $('#ovStable').innerHTML=kpi(avg.toFixed(0)+'%','team fitness, '+fly.filter(d=>d.fit>=80).length+' of '+fly.length+' fit to fly',worst.fit<65?['bad',worst.name+' needs rest']:worst.fit<80?['warn',worst.name+' is tired']:['','Whole team is fit'])
+    +'<div class="team"><div class="pairs">'+pairs+'</div><div class="sled" title="The sleigh"><svg><use href="#hat"/></svg></div></div>'
+    +'<p class="cap">On the bench: '+bench.map(d=>d.name+(d.resting?' (resting)':' '+d.fit+'%')).join(', ')+'</p>'
+    +'<div class="facts" style="margin-top:14px"><div><span>Flown this week</span><b class="num">'+fly.reduce((a,d)=>a+d.hours,0)+' hours</b></div><div><span>Evening feed</span><b class="num">'+DEER.filter(d=>d.fed).length+' of '+DEER.length+' fed</b></div></div>';
+}
+renderMail();renderStables();renderOverview();
